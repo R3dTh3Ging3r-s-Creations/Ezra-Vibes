@@ -4,4 +4,4 @@ The web build generates `THIRD-PARTY-NOTICES.md` from the packages included in i
 
 The Dockerfile and Compose file identify the public Node/Debian, Caddy and PostgreSQL/Alpine base images by digest. Those components retain their own licenses. The browser-test fixture generator produces tones locally with the operator's FFmpeg installation. The source package includes no music, audiobooks, photos or cover art.
 
-No project license has been selected or applied to this review candidate.
+The Ezra Vibes source is distributed under the [MIT License](LICENSE).

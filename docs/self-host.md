@@ -4,15 +4,16 @@ Ezra Vibes plays your files in a browser. Two read-only mounts hold your music a
 
 ## Supported host
 
-This candidate targets native **x86-64 Linux** with rootful Docker Engine, Docker Compose v2, Git, Python 3 and util-linux (`findmnt`). Qualification used Ubuntu 24.04, Docker 29.1 and Compose 2.40. Use distinct, non-overlapping media directories on local filesystems with a UUID and device number visible to `findmnt`. The application and scanner run as UID 10001 and must be able to read the files and traverse the directories. ARM, network mounts, rootless Docker and Docker Desktop are unqualified.
+Ezra Vibes targets native **x86-64 Linux** with rootful Docker Engine, Docker Compose v2, Git, Python 3 and util-linux (`findmnt`). Qualification used Ubuntu 24.04, Docker 29.1 and Compose 2.40. Use distinct, non-overlapping media directories on local filesystems with a UUID and device number visible to `findmnt`. The application and scanner run as UID 10001 and must be able to read the files and traverse the directories. ARM, network mounts, rootless Docker and Docker Desktop are unqualified.
 
 Building needs access to Docker Hub, Debian package mirrors and the public npm registry. Node, pnpm, Caddy and PostgreSQL run in containers. Allow space for the images, PostgreSQL and backups, and memory for the build and simultaneous playback. The playback cache allows up to 2 GiB per file and 4 GiB total. An MP3 and an AAC/M4B with embedded chapters are good first files. Other formats depend on browser codec support.
 
 ## Quick start
 
-From the private review bundle, run `git clone /path/to/ezra-vibes-rc.bundle ezra-vibes`. If you already cloned the repository, start in that checkout. Use actual absolute paths on this host and supply your own owner username, email and password.
+Clone the release and substitute the absolute paths to your media folders. Supply your own owner username, email and password.
 
 ```sh
+git clone --branch v0.1.0 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
 cd ezra-vibes
 sudo ./configure --origin https://localhost:8443 \
   --music /absolute/path/to/Music --audiobooks /absolute/path/to/Audiobooks

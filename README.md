@@ -6,4 +6,4 @@ Ezra Vibes is a browser-based music and audiobook player for your own server. Po
 
 The self-host edition builds locally from source. It needs a Linux server, Docker Compose, and read access to your media. Accounts and listening history are stored in your PostgreSQL database. HTTPS is served by Caddy. You supply the media and passwords.
 
-This is a private release candidate for review. Publication and selection of the project license are pending owner approval.
+Ezra Vibes is available under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY.md) and [qualification results](docs/qualification.md).
