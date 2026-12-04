@@ -41,8 +41,9 @@ Open **Music** for tracks and stations, or **Audiobooks** for the library and ch
 
 ## Public HTTPS
 
-1. Point a DNS name you control to the server's public IP. The supplied public binding is IPv4. Add an AAAA record only with a separately tested IPv6 frontend that forwards both ports. Reserve and forward TCP ports 80 and 443 to this host. PostgreSQL and the runtime need no published ports.
-2. Set the final origin and bind address. Include the public overlay in all later Compose invocations for this installation.
+1. Choose who can listen while the app is still reachable only on loopback. Guest access is on by default. For named accounts only, sign in as the owner, turn off **Guest access** under **Admin → Accounts**, and confirm in a private browser window that **Continue as guest** is no longer available. Leave guest access on only if you intend to offer public guest listening.
+2. After you have checked your guest setting, point a DNS name you control to the server's public IP. The supplied public binding is IPv4. Add an AAAA record only with a separately tested IPv6 frontend that forwards both ports. Reserve and forward TCP ports 80 and 443 to this host. PostgreSQL and the runtime need no published ports.
+3. Set the final origin and bind address. Use the same checkout and Compose project as the local installation so the database, accounts and guest setting carry over. Include the public overlay in all later Compose invocations for this installation.
 
    ```sh
    sudo ./configure --origin https://music.example.org --bind 0.0.0.0 \
@@ -52,7 +53,7 @@ Open **Music** for tracks and stations, or **Audiobooks** for the library and ch
    curl -fsS https://music.example.org/health/ready
    ```
 
-3. Open the public HTTPS URL and sign in. Caddy requests and renews the certificate. Preserve its data volume. Cookies are specific to the origin, so changing the hostname requires signing in there.
+4. Open the public HTTPS URL in a private browser window and confirm the guest option matches your choice. Then verify a named account can sign in. If guest access is unexpectedly available, remove public access and correct the setting before reopening it. Caddy requests and renews the certificate. Preserve its data volume. Cookies are specific to the origin, so changing the hostname requires signing in there.
 
 ## Backup and restore
 
