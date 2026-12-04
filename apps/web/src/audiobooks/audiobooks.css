@@ -1,0 +1,63 @@
+.audiobook-library,.audiobook-details {max-width:76rem;margin:0 auto;color:var(--ink,#18383e)}
+.audiobook-hero {padding:1.5rem 0 2rem}.audiobook-hero h1 {font-family:Georgia,serif;font-size:clamp(2.4rem,5vw,4.1rem);font-weight:500;margin:.35rem 0}
+.audiobook-hero>p:last-child {max-width:40rem;font-size:1.1rem;opacity:.8}
+.audiobook-search {display:flex;align-items:end;gap:.75rem;max-width:40rem}.audiobook-search label {display:grid;gap:.4rem;flex:1}.audiobook-search input {min-width:0;width:100%}
+.audiobook-section-heading {margin:2.5rem 0 1rem}.audiobook-section-heading h2 {font-family:Georgia,serif;font-weight:500;font-size:1.8rem;margin:.3rem 0}
+.audiobook-grid {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr));gap:1rem}
+.audiobook-card {overflow:hidden;border-radius:.8rem;border:1px solid var(--edge,#9aada9);background:var(--surface,#fffdf7)}
+.audiobook-cover {aspect-ratio:1.08;display:grid;place-items:center;background:linear-gradient(140deg,#163e43,#356968);color:#f8e8cc;box-shadow:inset .6rem 0 #0b3036}
+.audiobook-cover img {width:100%;height:100%;object-fit:cover}
+.audiobook-cover span {font:500 clamp(3rem,7vw,5.5rem) Georgia,serif;opacity:.9}.audiobook-card-body {padding:1rem}.audiobook-card h3 {font-family:Georgia,serif;line-height:1.25;font-size:1.15rem;margin:.4rem 0;overflow-wrap:anywhere}.audiobook-card a {color:inherit}.audiobook-card-body p {margin:.3rem 0}.audiobook-card-body small {opacity:.75}.audiobook-pages {display:flex;gap:.75rem;margin:1.5rem 0}
+@media(max-width:540px){.audiobook-search {align-items:stretch;flex-direction:column}.audiobook-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.audiobook-card-body {padding:.75rem}}
+
+.offline-book-action{margin:1rem 0;max-width:30rem}
+.offline-book-action p:empty{display:none}
+.offline-book-buttons{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.offline-book-buttons button{min-height:44px}
+.offline-book-buttons .offline-primary{font-weight:700}
+.offline-book-action progress{width:100%;margin-top:.6rem}
+@media(max-width:620px){.offline-book-buttons .offline-primary{width:100%}}
+
+/* Audiobook Home and Browse use the same cover rhythm without clipping type or art. */
+.bookshelf-hero { margin-block:.8rem 1rem; padding:clamp(1rem,4vw,2.2rem); border:1px solid var(--edge); border-radius:1.1rem; background:linear-gradient(138deg,var(--surface),var(--rail)); }
+.bookshelf-hero .eyebrow { color:var(--accent); }
+.bookshelf-hero p { margin:.75rem 0 0; }
+.bookshelf-nav { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; margin-block:0 1.2rem; padding-bottom:.65rem; border-bottom:1px solid var(--edge); }
+.bookshelf-nav a { display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box; border-radius:.5rem; padding:.35rem .7rem; color:var(--ink); }
+.bookshelf-nav a[aria-current=page] { background:var(--surface); color:var(--accent); font-weight:700; text-decoration:none; }
+.bookshelf-nav .bookshelf-downloads { margin-inline-start:auto; }
+.bookshelf-section-heading { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:.4rem .85rem; margin:1.4rem 0 .5rem; }
+.bookshelf-section-heading .eyebrow { margin:.2rem 0; }
+.bookshelf-section-heading a { min-height:44px; display:inline-flex; align-items:center; }
+.audiobook-bookshelf .audiobook-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr)); gap:clamp(.55rem,2vw,1rem); }
+.audiobook-bookshelf .audiobook-card { display:flex; overflow:visible; min-width:0; }
+.audiobook-bookshelf .audiobook-card > a { display:flex; flex:1; flex-direction:column; min-width:0; padding:.45rem; text-decoration:none; border-radius:.8rem; }
+.audiobook-bookshelf .audiobook-card > a:hover h3 { text-decoration:underline; }
+.audiobook-bookshelf .audiobook-card > a:focus-visible,.bookshelf-nav a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.audiobook-bookshelf .audiobook-cover { box-sizing:border-box; aspect-ratio:1; border-radius:.55rem; overflow:hidden; }
+.audiobook-bookshelf .audiobook-cover img { object-fit:contain; }
+.audiobook-bookshelf .audiobook-card-body { padding:.5rem .3rem .38rem; overflow-wrap:anywhere; }
+.audiobook-bookshelf .audiobook-card h3 { margin:.12rem 0 .3rem; line-height:1.18; font-size:1.04rem; }
+.audiobook-bookshelf .audiobook-card-body p { margin:.2rem 0; }
+.audiobook-book-progress { color:var(--accent); font-size:.8rem; }
+.audiobook-bookshelf .audiobook-pages { flex-wrap:wrap; }
+.audiobook-bookshelf [role=status]:empty { display:none; }
+@media(max-width:540px){.audiobook-bookshelf .audiobook-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.bookshelf-nav .bookshelf-downloads { margin-inline-start:0; }}
+
+.audiobook-bookshelf { overflow-wrap:anywhere; }
+.audiobook-bookshelf .audiobook-search label { min-width:0; }
+.audiobook-bookshelf .audiobook-pages button { max-width:100%; white-space:normal; }
+
+.bookshelf-shelf { border-top:1px solid var(--edge); margin-block:1.2rem; padding-top:.6rem; }
+.bookshelf-shelf h2 { margin:.35rem 0; font:500 clamp(1.35rem,4vw,1.85rem) Georgia,serif; }
+.bookshelf-shelf > p,.bookshelf-count { color:var(--muted); margin:.25rem 0 .75rem; }
+.bookshelf-shelf .bookshelf-section-heading { margin:.25rem 0 .4rem; }
+.bookshelf-personalize { display:flex; align-items:center; min-height:44px; gap:.45rem; margin-top:.65rem; }
+.bookshelf-personalize input { flex:none; width:auto; }
+.bookshelf-filters { display:flex; flex-wrap:wrap; gap:.5rem .75rem; align-items:end; margin:.85rem 0; }
+.bookshelf-filters label { display:grid; gap:.25rem; flex:1 1 min(100%,10rem); min-width:0; }
+.bookshelf-filters select { min-width:0; width:100%; min-height:44px; }
+.bookshelf-filters button { min-height:44px; }
+.audiobook-bookshelf .audiobook-card-featured { grid-column:span 2; }
+.audiobook-bookshelf .audiobook-card-featured > a { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.65rem; }
+.audiobook-bookshelf .audiobook-card-featured h3 { font-size:clamp(1.02rem,3vw,1.4rem); }

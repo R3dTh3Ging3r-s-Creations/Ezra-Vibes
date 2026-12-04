@@ -1,0 +1,169 @@
+x-source-build: &source-build
+  context: .
+  dockerfile: deploy/self-host/Dockerfile
+
+x-library-mounts:
+  music: &music
+    type: bind
+    source: ${MUSIC_DIR:?Run ./configure first}
+    target: /media/music
+    read_only: true
+    bind: {create_host_path: false}
+  audiobooks: &audiobooks
+    type: bind
+    source: ${AUDIOBOOK_DIR:?Run ./configure first}
+    target: /media/audiobooks
+    read_only: true
+    bind: {create_host_path: false}
+  roots: &roots
+    type: bind
+    source: ./.vibes/library-roots.json
+    target: /etc/ezra-vibes/library-roots.json
+    read_only: true
+    bind: {create_host_path: false}
+  attestation: &attestation
+    type: bind
+    source: ./.vibes/mount-attestation.json
+    target: /etc/ezra-vibes/mount-attestation.json
+    read_only: true
+    bind: {create_host_path: false}
+  media-dsn: &media-dsn
+    type: bind
+    source: ./.vibes/database-url
+    target: /etc/ezra-vibes/database-url
+    read_only: true
+    bind: {create_host_path: false}
+  auth-dsn: &auth-dsn
+    type: bind
+    source: ./.vibes/auth-db-url
+    target: /etc/ezra-vibes/auth-db-url
+    read_only: true
+    bind: {create_host_path: false}
+  scan-dsn: &scan-dsn
+    type: bind
+    source: ./.vibes/scan-db-url
+    target: /etc/ezra-vibes/scan-db-url
+    read_only: true
+    bind: {create_host_path: false}
+  postgres-secret: &postgres-secret
+    type: bind
+    source: ./.vibes/postgres-password
+    target: /run/secrets/postgres-password
+    read_only: true
+    bind: {create_host_path: false}
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vibes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    volumes:
+      - database:/var/lib/postgresql/data
+      - *postgres-secret
+    networks: [backend]
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, vibes]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  operator:
+    profiles: [tools]
+    build: {<<: *source-build, target: runtime}
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    entrypoint: [node, /opt/ezra-vibes/self-host/operator.mjs]
+    networks: [backend]
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - *media-dsn
+      - *auth-dsn
+      - *postgres-secret
+      - *scan-dsn
+    tmpfs: [/tmp]
+
+  scanner:
+    profiles: [tools]
+    build: {<<: *source-build, target: runtime}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: [node, /opt/ezra-vibes/self-host/operator.mjs, scan]
+    environment:
+      MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [backend]
+    volumes:
+      - *music
+      - *audiobooks
+      - *roots
+      - *attestation
+      - *scan-dsn
+    tmpfs: [/tmp]
+
+  runtime:
+    build: {<<: *source-build, target: runtime}
+    user: "10001:10001"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      VIBES_PUBLIC_ORIGIN: ${VIBES_PUBLIC_ORIGIN:?Run ./configure first}
+      MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
+      VIBES_ADMIN_SECTIONS: accounts,account-activity
+      VIBES_ADMIN_OPERATIONS: accounts.create,accounts.reset,accounts.disable,accounts.enable,accounts.delete,accounts.guest-access
+    volumes:
+      - *music
+      - *audiobooks
+      - *roots
+      - *attestation
+      - *media-dsn
+      - *auth-dsn
+      - type: bind
+        source: ./.vibes/guest-key
+        target: /etc/ezra-vibes/guest-key
+        read_only: true
+        bind: {create_host_path: false}
+    tmpfs:
+      - /var/cache/ezra-vibes/guest/snapshots:rw,noexec,nosuid,nodev,size=4g,uid=10001,gid=10001,mode=0700
+    networks: [backend]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4101/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 6
+
+  web:
+    build: {<<: *source-build, target: web}
+    restart: unless-stopped
+    environment:
+      VIBES_HOST: ${VIBES_HOST:?Run ./configure first}
+    ports:
+      - "${VIBES_BIND_ADDRESS:-127.0.0.1}:${VIBES_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [frontend,backend]
+    depends_on:
+      runtime: {condition: service_healthy}
+
+networks:
+  backend: {internal: true}
+  frontend: {}
+volumes:
+  database: {}
+  caddy-data: {}
+  caddy-config: {}

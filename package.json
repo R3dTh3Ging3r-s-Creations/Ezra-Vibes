@@ -1,0 +1,25 @@
+{
+  "name": "ezra-vibes",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": "24.22.1"
+  },
+  "scripts": {
+    "build": "pnpm --filter @household-media/api build && pnpm --filter @household-media/web build",
+    "test:browser": "node tests/self-host/browser.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.0.6",
+    "embedded-postgres": "18.4.0-beta.17",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}

@@ -1,0 +1,27 @@
+.admin-shell > nav[aria-label="Administration"] { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-block: .8rem 1.5rem; }
+.admin-shell > nav[aria-label="Administration"] a { border: 1px solid var(--edge); color: inherit; border-radius: .5rem; padding: .55rem .7rem; text-decoration: none; }
+.admin-shell > nav[aria-label="Administration"] a:hover { text-decoration: underline; }
+.admin-shell > nav[aria-label="Administration"] a[aria-current="page"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: inherit; font-weight: 700; }
+.admin-shell > nav[aria-label="Administration"] a:focus-visible, .resumable-review :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.resumable-review { display: grid; gap: 1.1rem; max-width: 64rem; }
+.review-intro, .review-panel, .review-card, .review-empty, .review-receipt, .review-confirm { min-width: 0; padding: clamp(.85rem, 2vw, 1.25rem); border: 1px solid var(--edge); border-radius: .75rem; }
+.review-intro { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.review-eyebrow { font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; }
+.review-section-header, .review-card-heading, .review-receipt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.review-intro :is(h2,p), .review-section-header :is(h3,p), .review-card-heading :is(h4,p), .review-empty p, .review-receipt p { margin: 0 0 .3rem; }
+.review-count { font-weight: 650; }
+.review-list { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.review-card { overflow-wrap: anywhere; }
+.review-card-heading h4 { font-size: 1.05rem; }
+.review-badge { font-size: .8rem; border: 1px solid var(--edge); padding: .25rem .5rem; border-radius: 1rem; white-space: nowrap; }
+.review-chapters { margin: .75rem 0; padding-inline-start: 1.8rem; }
+.review-chapters li { padding: .35rem .15rem; }
+.review-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .7rem; }
+.review-confirm { margin-block-start: .8rem; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.review-confirm h4 { margin: 0; }
+.review-actions .review-primary { border: 1px solid var(--accent); }
+.review-actions .review-danger { text-decoration: underline; text-underline-offset: .15em; }
+.review-empty { margin-block: .8rem 0; border-style: dashed; }
+.review-receipt { margin-block: .8rem; background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); }
+.review-receipt strong, .review-receipt small { display: block; margin-block-end: .25rem; }
+.review-error { padding-inline-start: .7rem; border-inline-start: .2rem solid var(--accent); }

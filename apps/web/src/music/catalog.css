@@ -1,0 +1,93 @@
+.music-home { --music-panel: #fffdf7; --music-ink: #18383e; --music-edge: #9aada9; color: var(--music-ink); }
+.music-home h1,.music-home h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.2; }
+.music-welcome { padding: 1rem 0 2rem; }
+.music-welcome h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: .3rem 0; }
+.music-welcome > p:first-child { letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.music-station-start { background: #123c43; color: #fff7e6; border-radius: 1rem; padding: 1.5rem; }
+.music-station-start h2 { margin-top: 0; }
+.music-station-start button { background: #a8461b; border-color: #f1b18a; color: #fff; }
+.music-station-start .admin-form { align-items: center; }
+.music-station-start .admin-form > select { width: auto; min-width: 10rem; }
+.music-station-start .admin-form > section { flex-basis: 100%; }
+.catalog-browse { margin-top: 2rem; }
+.catalog-browse nav a[aria-current="page"] { color: #fff; background: #184b4c; }
+.catalog-note { font-size: .85rem; }
+.catalog-tracks { list-style: none; padding: 0; }
+.catalog-track { display: flex; align-items: center; gap: .65rem; padding: .7rem .25rem; border-bottom: 1px solid var(--music-edge); }
+.catalog-track-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.catalog-track-info strong { display: block; }
+.catalog-track-info a { color: inherit; }
+.catalog-art { flex: 0 0 2.8rem; height: 2.8rem; display: grid; place-items: center; background: #dae6df; color: #184b4c; border-radius: .3rem; font-size: 1.5rem; }
+.catalog-duration { font-variant-numeric: tabular-nums; }
+.catalog-track button { min-width: 44px; min-height: 44px; padding: .4rem; }
+.catalog-cards { padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .75rem; list-style: none; }
+.catalog-cards li { background: var(--music-panel); border: 1px solid var(--music-edge); border-radius: .6rem; padding: 1rem; overflow-wrap: anywhere; }
+.catalog-cards a { color: inherit; font-weight: 600; }
+.catalog-cards small { display: block; }
+.catalog-picker { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+.catalog-picker button[aria-pressed="true"] { outline: 3px solid #f4d3a7; outline-offset: 2px; }
+.music-home dialog { width: min(28rem,calc(100vw - 4rem)); border: 1px solid var(--music-edge); border-radius: .8rem; background: var(--music-panel); color: var(--music-ink); }
+.music-home dialog::backdrop { background: #092d35aa; }
+@media(max-width:540px) { .catalog-art,.catalog-duration { display: none; } .catalog-track { gap: .4rem; } .music-station-start { padding: 1rem; } .music-station-start .admin-form > select { width: 100%; } }
+
+.catalog-detail .album-detail-cover { display: grid; width: clamp(4rem, 18vw, 7rem); height: auto; aspect-ratio: 1; margin-block: .5rem; }
+
+.catalog-album-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap: clamp(.5rem,1.6vw,.9rem); margin: .65rem 0 1rem; padding: 0; list-style: none; }
+.catalog-album-grid > li { min-width: 0; display: flex; }
+.catalog-album-card { box-sizing: border-box; display: flex; flex: 1; min-width: 0; flex-direction: column; gap: .6rem; color: var(--music-ink); border: 1px solid var(--music-edge); border-radius: .8rem; padding: clamp(.45rem,1.2vw,.7rem); background: var(--music-panel); text-decoration: none; }
+.catalog-album-card:hover strong { text-decoration: underline; }
+.catalog-album-card:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.catalog-album-placeholder { display: grid; place-items: center; width: 100%; max-width: 13rem; margin-inline: auto; aspect-ratio: 1; border-radius: .45rem; color: var(--music-ink); background: linear-gradient(145deg,var(--music-edge),var(--music-panel)); border: 1px solid var(--music-edge); box-sizing: border-box; }
+.catalog-album-placeholder svg { width: 62%; max-width: 6rem; fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .72; }
+.catalog-album-copy { display: grid; gap: .22rem; overflow-wrap: anywhere; line-height: 1.25; }
+.catalog-album-copy small { opacity: .85; }
+
+.catalog-artist-card { align-items:center; text-align:center; }
+.catalog-artist-card .catalog-album-copy { width:100%; }
+.catalog-artist-placeholder { display:grid; place-items:center; width:100%; max-width:8.75rem; aspect-ratio:1; color:var(--music-ink); background:linear-gradient(145deg,var(--music-edge),var(--music-panel)); border:1px solid var(--music-edge); border-radius:50%; box-sizing:border-box; }
+.catalog-artist-placeholder svg { width:66%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; opacity:.75; }
+
+.catalog-album-placeholder { overflow:hidden; }
+.catalog-album-placeholder img { display:block; width:100%; height:100%; object-fit:cover; }
+
+.catalog-track-with-versions { flex-wrap: wrap; }
+.catalog-track-versions { flex: 0 0 100%; min-width: 0; }
+.catalog-version-label {
+  display: inline-block;
+  border: 1px solid var(--music-edge);
+  border-radius: .5rem;
+  padding: .08rem .35rem;
+  margin-top: .3rem;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-track-versions > summary {
+  width: fit-content;
+  margin: .15rem 0 .25rem;
+  padding: .25rem .5rem;
+  color: inherit;
+  cursor: pointer;
+  font-size: .85rem;
+}
+.catalog-track-versions > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.catalog-album-tracklist { margin-block: 1.25rem; }
+.catalog-album-tracklist nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.catalog-album-tracklist nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+.catalog-album-tracklist h4 { margin-block: 1.1rem .35rem; scroll-margin-top: 1rem; }
+.catalog-album-tracklist h4:focus-visible { outline: 2px solid currentColor; }
+
+.catalog-artist-placeholder { position:relative; overflow:hidden; }
+.catalog-artist-placeholder img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.catalog-artist-tile { display:flex; flex-direction:column; }
+.catalog-artist-credit { align-self:center; color:var(--music-ink); font-size:.75rem; padding:.25rem .4rem; text-underline-offset:.15em; }
+
+.catalog-artist-credit summary { cursor:pointer; text-decoration:underline; text-underline-offset:.15em; }
+.catalog-artist-credit summary:focus-visible { outline:3px solid var(--music-ink); outline-offset:3px; }
+.catalog-artist-credit-details { display:grid; gap:.35rem; max-width:22rem; padding:.5rem 0; overflow-wrap:anywhere; }
+.catalog-artist-credit-details a { color:inherit; }
+
+.catalog-artist-required-credit { margin:.25rem .25rem 0; color:var(--music-ink); font-size:.7rem; line-height:1.4; text-align:center; overflow-wrap:anywhere; }

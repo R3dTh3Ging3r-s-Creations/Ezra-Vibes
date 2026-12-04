@@ -1,0 +1,15 @@
+.app-update-notice {
+  position: fixed;
+  z-index: 1000;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #9d7048;
+  border-radius: 0.75rem;
+  background: #17191c;
+  color: #fff;
+  box-shadow: 0 0.5rem 2rem #0008;
+}
+.app-update-notice p { margin: 0 0 0.5rem; }
+.app-update-notice button { margin-top: 0.25rem; }

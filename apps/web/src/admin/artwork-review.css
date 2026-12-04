@@ -1,0 +1,4 @@
+.artwork-private-preview {display:grid; justify-items:start; gap:.5rem; margin-block:1rem; min-width:0;}
+.artwork-private-preview p,.artwork-private-preview figure {margin:0; overflow-wrap:anywhere; max-width:100%;}
+.artwork-private-preview input {width:100%; min-width:0; max-width:100%;}
+.artwork-private-preview img {display:block; max-width:100%; max-height:22rem; width:auto; height:auto; object-fit:contain;}

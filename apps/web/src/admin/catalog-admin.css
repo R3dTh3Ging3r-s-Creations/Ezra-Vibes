@@ -1,0 +1,88 @@
+.owner-catalog {
+  max-width: 70rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.owner-catalog :is(fieldset, article, .catalog-comparison) {
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border: 1px solid var(--border, #536364);
+  border-radius: 0.7rem;
+  margin-block: 1rem;
+  min-width: 0;
+}
+.owner-catalog ul.catalog-cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+.owner-catalog ul.catalog-cards > li {
+  border: 1px solid var(--border, #536364);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.owner-catalog button,
+.owner-catalog input,
+.owner-catalog select {
+  min-height: 2.75rem;
+}
+.owner-catalog dt {
+  font-weight: 650;
+}
+.owner-catalog dd {
+  margin: 0 0 0.7rem;
+}
+.owner-catalog nav {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.owner-catalog nav [aria-pressed='true'] {
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+.owner-catalog .admin-form {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 36rem;
+}
+.owner-catalog .admin-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.owner-catalog img {
+  max-width: 100%;
+  height: auto;
+}
+.owner-catalog dialog {
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: auto;
+}
+.owner-catalog dialog img {
+  display: block;
+  max-height: 72vh;
+  object-fit: contain;
+}
+.owner-catalog summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-weight: 650;
+}
+@media (min-width: 48rem) {
+  .owner-podcasts ul.catalog-cards,
+  .owner-artwork ul.catalog-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 42rem) {
+  .owner-catalog article button,
+  .owner-catalog fieldset button {
+    width: 100%;
+    margin-block: 0.2rem;
+  }
+  .owner-catalog nav {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,117 @@
+.audio-discovery {
+ min-inline-size: 0;
+ overflow-wrap: anywhere;
+}
+.audio-discovery > h1 {
+ margin-block: .75rem;
+}
+.audio-discovery > p {
+ color: var(--muted);
+}
+.discovery-requests {
+ margin-block: 1.5rem;
+ padding: clamp(.875rem, 2.5vw, 1.5rem);
+ background: var(--surface);
+ border: 1px solid var(--edge);
+ border-inline-start: .25rem solid var(--accent);
+ border-radius: .75rem;
+}
+.discovery-requests > h2,
+.discovery-suggestions > h2 {
+ font-size: clamp(1.45rem, 3vw, 2rem);
+ margin-block: 0 .65rem;
+}
+.discovery-requests fieldset {
+ min-inline-size: 0;
+ margin: 1rem 0;
+ padding: .75rem;
+ border: 1px solid var(--edge);
+ border-radius: .5rem;
+}
+.discovery-request-fields {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+ gap: .75rem;
+ align-items: end;
+}
+.discovery-request-fields label,
+.discovery-filters label {
+ min-inline-size: 0;
+}
+.discovery-request-submit {
+ justify-self: start;
+ background: var(--accent);
+ color: var(--on-accent);
+ border-color: var(--accent);
+}
+.discovery-request-submit:hover:not(:disabled) {
+ background: var(--ink);
+ color: var(--surface);
+}
+.discovery-request-list {
+ list-style: none;
+ padding: 0;
+ margin-block: .75rem 0;
+}
+.discovery-request-list > li {
+ border-block-start: 1px solid var(--edge);
+ padding-block: .75rem;
+}
+.discovery-request-list button {
+ display: inline-block;
+ margin-block-start: .35rem;
+}
+.discovery-filters,
+.discovery-filters form {
+ display: flex;
+ flex-wrap: wrap;
+ gap: .75rem;
+ align-items: end;
+}
+.discovery-filters {
+ padding-block-end: .875rem;
+ border-block-end: 1px solid var(--edge);
+}
+.discovery-filters > label,
+.discovery-filters form label {
+ flex: 1 1 11rem;
+}
+.discovery-filters form {
+ flex: 2 1 21rem;
+ min-inline-size: 0;
+}
+.discovery-cards > li {
+ min-inline-size: 0;
+}
+.discovery-cards h3 {
+ font-family: Georgia, 'Times New Roman', serif;
+ font-size: 1.35rem;
+ margin-block: 0 .35rem;
+}
+@media (max-width: 475px) {
+ .discovery-filters form button {
+  flex-basis: 100%;
+ }
+}
+
+.discovery-ranking {
+ margin-block: .85rem 1rem;
+}
+.discovery-ranking label {
+ display: inline-flex;
+ align-items: center;
+ gap: .6rem;
+ min-height: 44px;
+}
+.discovery-ranking input {
+ flex: none;
+ min-height: auto;
+ width: 1.2rem;
+ height: 1.2rem;
+ accent-color: var(--accent);
+ padding: 0;
+}
+.discovery-ranking p {
+ margin: .25rem 0 0;
+ color: var(--muted);
+}

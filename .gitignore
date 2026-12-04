@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.pnpm-store/
+*.tsbuildinfo
+__pycache__/
+.env
+.env.*
+.vibes/
+backups/
+vibes-local-ca.crt

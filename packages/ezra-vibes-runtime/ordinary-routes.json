@@ -1,0 +1,266 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/session"
+  },
+  {
+    "method": "GET",
+    "path": "/api/library/catalog-revisions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/media/:id/artwork"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/albums/:albumId/cover/:trackId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/library"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/tracks/:id/details"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/playlists"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/playlists"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/playlists/:id"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/music/playlists/:id"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/music/playlists/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/playlists/:id/items"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/music/playlists/:id/items/:itemId"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/music/playlists/:id/items/order"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/stations/current"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/stations/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/stations/:id/queue"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/advance"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/feedback"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/previous"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/stations/:id/downvotes"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/downvotes/remove"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/position"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/stations/:id/save"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/moods/:trackId"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/music/moods/:trackId"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/music/moods/:trackId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/:bookId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/:bookId/artwork"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/:bookId/progress"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/audiobooks/:bookId/progress"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/:bookId/bookmarks"
+  },
+  {
+    "method": "POST",
+    "path": "/api/audiobooks/:bookId/bookmarks"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/audiobooks/:bookId/bookmarks/:bookmarkId"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/audiobooks/:bookId/bookmarks/order"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/bookshelf/v1/browse"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audiobooks/bookshelf/v1/home"
+  },
+  {
+    "method": "GET",
+    "path": "/api/listening/settings"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/listening/settings"
+  },
+  {
+    "method": "POST",
+    "path": "/api/listening/events"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/listening/events/:eventId/completion"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/listening/events/:eventId/skip"
+  },
+  {
+    "method": "POST",
+    "path": "/api/listening/audiobook-events"
+  },
+  {
+    "method": "GET",
+    "path": "/api/listening/history"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/listening/history"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/listening/history/:eventId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/discovery/requests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/discovery/requests"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/discovery/requests/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/discovery/suggestions"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/discovery/suggestions/:id/interest"
+  },
+  {
+    "method": "GET",
+    "path": "/api/media/:id"
+  },
+  {
+    "method": "HEAD",
+    "path": "/api/media/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/tracks"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/artists"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/artists/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/albums"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/albums/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/music/saved-stations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/saved-stations"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/music/saved-stations/:id"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/music/saved-stations/:id"
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/saved-stations/:id/start"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/managed-library-status"
+  }
+]

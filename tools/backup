@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+if [[ $# != 1 ]]; then echo 'Usage: ./tools/backup NEW_BACKUP_DIRECTORY' >&2; exit 2; fi
+mkdir -m 700 -- "$1"
+dest=$(cd "$1" && pwd)
+cd "$(dirname "$0")/.."
+# Commit the manifest last. A failed dump must never look restorable.
+docker compose exec -T db pg_dump -U postgres -d vibes -Fc > "$dest/database.dump"
+docker compose run --rm -T --no-deps --entrypoint cat runtime /etc/ezra-vibes/guest-key > "$dest/guest-key"
+test "$(wc -c < "$dest/guest-key")" -eq 32
+docker compose exec -T db pg_restore -l < "$dest/database.dump" > /dev/null
+(cd "$dest" && sha256sum database.dump guest-key > SHA256SUMS)
+echo "Backup complete: $dest"

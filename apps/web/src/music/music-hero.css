@@ -1,0 +1,25 @@
+.music-welcome .music-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: 1rem;
+}
+
+.music-welcome .music-hero-links a {
+  /* The photo and gradient vary behind these controls, so use a solid
+     contrasting surface instead of relying on the page theme or image. */
+  --focus: #fff5e4;
+  align-items: center;
+  background: #10343b;
+  border: 1px solid #b7cdca;
+  border-radius: 8px;
+  color: #fff5e4;
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .5rem .75rem;
+}
+
+.music-welcome .music-hero-links a:hover {
+  background: #214b51;
+}

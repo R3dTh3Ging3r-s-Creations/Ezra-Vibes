@@ -1,0 +1,8 @@
+.song-console-sliders{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;padding:.65rem .75rem;border:1px solid var(--edge);border-radius:.65rem;background:var(--surface)}
+.song-console-slider{min-inline-size:0}
+.song-console-slider-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25rem .65rem;color:var(--ink)}
+.song-console-slider-heading label{font-weight:650}
+.song-console-slider-heading span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.song-console-slider input[type=range]{display:block;inline-size:100%;min-block-size:44px;margin:0;accent-color:var(--accent);padding:0;border:0;background:transparent}
+.song-console-slider input:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:.25rem}
+.song-console-slider small{display:block;color:var(--muted);line-height:1.35}

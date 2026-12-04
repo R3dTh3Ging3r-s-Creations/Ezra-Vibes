@@ -1,0 +1,24 @@
+.vibes-owner { min-width: 0; max-width: 84rem; margin: 0 auto; }
+.vibes-owner-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-bottom:1rem; border-bottom:1px solid var(--edge); }
+.vibes-owner-head strong { font:600 clamp(1.4rem, 2vw, 2rem)/1.2 Georgia,serif; color:var(--ink); }
+.vibes-owner-head a { display:inline-flex; align-items:center; min-height:44px; font-size:.9rem; }
+.vibes-owner-frame { display:grid; grid-template-columns:minmax(10rem, 13rem) minmax(0, 1fr); gap:clamp(1rem,3vw,3rem); padding-top:1.5rem; }
+.vibes-owner aside nav { display:grid; align-content:start; gap:1rem; padding:0; }
+.vibes-owner aside nav p { color:var(--ink); font-weight:650; font-size:.8rem; margin:0 0 .25rem .65rem; }
+.vibes-owner aside nav a, .vibes-owner aside nav a:visited { color:var(--ink); font-weight:550; display:flex; align-items:center; min-height:44px; border:0; padding:.45rem .65rem; font-size:.95rem; text-decoration:none; line-height:1.35; }
+.vibes-owner aside nav a:hover, .vibes-owner aside nav a:focus-visible { background:var(--surface); text-decoration:underline; }
+.vibes-owner aside nav a.active { font-weight:700; background:var(--rail); color:var(--ink); box-shadow:inset 3px 0 var(--accent); }
+.vibes-owner-work { min-width:0; overflow-wrap:anywhere; }
+.vibes-owner-work :is(h1,h2):first-child { margin-top:0; }
+.vibes-owner-work .vibes-console { margin:0; max-width:none; background:var(--surface); }
+.vibes-owner-work button, .vibes-owner-work summary { min-height:44px; }
+.vibes-section-toggle { display:none; }
+@media(max-width:1000px) {
+ .vibes-owner-frame { display:block; padding-top:.75rem; }
+ .vibes-section-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; background:var(--rail); color:var(--ink); }
+ .vibes-owner aside nav[data-open=false] { display:none; }
+ .vibes-owner aside nav { margin-top:.5rem; padding:.75rem; border:1px solid var(--edge); border-radius:.6rem; }
+ .vibes-owner-work { margin-top:1.25rem; }
+}
+.vibes-owner-head { flex-wrap:wrap; }
+.vibes-owner-head > * { min-width:0; overflow-wrap:anywhere; }

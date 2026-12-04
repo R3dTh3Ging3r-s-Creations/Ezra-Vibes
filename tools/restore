@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+if [[ $# != 1 || $EUID != 0 ]]; then echo 'Usage: sudo ./tools/restore BACKUP_DIRECTORY (on a fresh configured installation)' >&2; exit 2; fi
+backup=$(cd "$1" && pwd)
+cd "$(dirname "$0")/.."
+(cd "$backup" && sha256sum --check --status SHA256SUMS)
+test "$(wc -c < "$backup/guest-key")" -eq 32
+test -f .vibes/guest-key
+if docker compose ps --status running --services | grep -Eq '^(runtime|web)$'; then
+  echo 'Restore requires a fresh installation. Its web and runtime services must be stopped.' >&2; exit 1
+fi
+docker compose up -d --wait db
+docker compose run --rm -T operator migrate
+sql() { docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
+counts=$(sql -d vibes -Atc 'select (select count(*) from profiles) + (select count(*) from media_items) + (select count(*) from vibes_auth.audit)')
+if [[ "$counts" != 0 ]]; then echo 'Restore stopped. This target already contains user or library data.' >&2; exit 1; fi
+# Work on a new database. Fail safely on a name collision or bad archive.
+sql -d postgres -c 'CREATE DATABASE vibes_restored TEMPLATE template0'
+docker compose exec -T db pg_restore -U postgres --single-transaction --exit-on-error --dbname=vibes_restored < "$backup/database.dump"
+sql -d vibes_restored -Atc 'SELECT count(*) FROM vibes_auth.owner_binding' > /dev/null
+sql -d postgres <<'SQL'
+BEGIN;
+ALTER DATABASE vibes RENAME TO vibes_before_restore;
+ALTER DATABASE vibes_restored RENAME TO vibes;
+COMMIT;
+SQL
+install -o root -g 10001 -m 0440 -- "$backup/guest-key" .vibes/guest-key
+docker compose run --rm -T operator migrate
+echo 'Restore complete. Start runtime and web, then verify sign-in, guest access and playback.'

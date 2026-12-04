@@ -1,0 +1,19 @@
+{
+  "name": "@household-media/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "VITE_VIBES_ACCOUNTS=true vite build --mode guest"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.2",
+    "vite": "^8.3.5"
+  }
+}

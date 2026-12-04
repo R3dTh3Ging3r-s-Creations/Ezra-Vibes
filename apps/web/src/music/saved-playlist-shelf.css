@@ -1,0 +1,29 @@
+.saved-playlist-shelf {
+  margin-block: 1.25rem;
+}
+
+.saved-playlist-shelf > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+}
+
+.saved-playlist-shelf h3,
+.saved-playlist-shelf > header p {
+  margin-block: 0 .35rem;
+}
+
+.saved-playlist-shelf > header > a,
+.saved-playlist-shelf .catalog-cards a {
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.saved-playlist-shelf .catalog-cards li {
+  min-width: 0;
+}

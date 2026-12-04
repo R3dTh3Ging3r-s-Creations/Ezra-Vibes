@@ -1,0 +1,265 @@
+.vibes-console-header,
+.vibes-account-row,
+.vibes-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.vibes-card,
+.vibes-console {
+  max-width: 46rem;
+  margin: 1.5rem auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border: 1px solid #87928a66;
+  border-radius: 1rem;
+}
+.vibes-card h1,
+.vibes-console h1 {
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin: 0.5rem 0 1rem;
+}
+.vibes-card p,
+.vibes-console p {
+  line-height: 1.55;
+}
+.vibes-card form,
+.vibes-console form,
+.vibes-card label,
+.vibes-console label {
+  display: grid;
+  gap: 0.55rem;
+}
+.vibes-card form,
+.vibes-console form {
+  gap: 1rem;
+}
+.vibes-card input,
+.vibes-console input,
+.vibes-console select {
+  min-width: 0;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #82918e;
+  border-radius: 0.4rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.vibes-card button,
+.vibes-console button,
+.vibes-card summary {
+  padding: 0.65rem 0.85rem;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #82918e;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+}
+.vibes-card button:disabled,
+.vibes-console button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.vibes-card button.vibes-primary,
+.vibes-console button.vibes-primary,
+.vibes-card button.vibes-primary:hover:not(:disabled),
+.vibes-console button.vibes-primary:hover:not(:disabled) {
+  background: #c4eb85;
+  color: #15200d;
+  border-color: #c4eb85;
+  font-weight: 650;
+}
+.vibes-password {
+  display: flex;
+  gap: 0.35rem;
+}
+.vibes-password input {
+  flex: 1;
+}
+.vibes-card hr {
+  border: 0;
+  border-top: 1px solid #87928a77;
+  margin: 1.5rem 0;
+}
+.vibes-account-row {
+  padding: 1rem 0;
+  border-bottom: 1px solid #87928a55;
+}
+.vibes-account-row small {
+  display: block;
+}
+.vibes-filters {
+  align-items: end;
+  margin: 1.2rem 0;
+}
+.vibes-filters label:first-child {
+  flex: 1;
+}
+.vibes-console button + button,
+.vibes-card > button + button {
+  margin: 0.25rem;
+}
+.vibes-account-link {
+  color: inherit;
+  align-self: center;
+  white-space: nowrap;
+}
+.vibes-console :focus-visible,
+.vibes-card :focus-visible {
+  outline: 3px solid #80bafb;
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .vibes-console-header,
+  .vibes-filters {
+    flex-wrap: wrap;
+  }
+  .vibes-card,
+  .vibes-console {
+    margin: 0.75rem auto;
+  }
+  .vibes-filters label {
+    width: 100%;
+  }
+  .vibes-account-link {
+    font-size: 0.85rem;
+  }
+}
+
+.vibes-entry {
+  min-height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 5vw, 5rem) max(2rem, env(safe-area-inset-bottom));
+  background: var(--canvas);
+  color: var(--ink);
+}
+.entry-masthead, .entry-panel {
+  max-width: 66rem;
+  margin-inline: auto;
+}
+.entry-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: .5rem 1rem;
+  border-bottom: 1px solid var(--edge);
+}
+.entry-masthead .brand { margin: 0; gap: .6rem; font-size: 1.65rem; }
+.entry-masthead .brand .icon { width: 1.65rem; height: 2rem; }
+.entry-masthead a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.entry-masthead a:hover { color: var(--ink); text-decoration: underline; }
+.entry-masthead a .icon, .entry-guest .icon { width: 1.1rem; height: 1.1rem; }
+main.entry-panel {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  margin: clamp(2rem, 7vh, 5rem) auto 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--edge) 66%, transparent);
+  border-radius: 1.15rem;
+  box-shadow: 0 18px 48px -36px #09272da6;
+}
+.entry-room {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: clamp(1.6rem, 4vw, 3.4rem);
+  border-radius: 1.1rem 0 0 1.1rem;
+  background: linear-gradient(0deg, #071e24 0%, #071e24e6 18%, #071e2440 64%, transparent 100%),
+    repeating-radial-gradient(ellipse at 78% 20%, #33716c 0 3px, #27565a 4px 8px, #163e42 9px 25px);
+  color: #fff5e4;
+}
+.entry-room h1 { margin: 0; max-width: 8ch; font-size: clamp(3.2rem, 5.7vw, 5rem); line-height: .98; }
+.entry-room p { margin: 1rem 0 0; max-width: 29ch; line-height: 1.5; color: #e2e9e4; }
+.entry-controls { min-width: 0; align-self: center; padding: clamp(2rem, 4.5vw, 3.75rem); }
+.entry-controls form, .entry-controls form > div, .entry-controls form > label { display: grid; gap: .45rem; }
+.entry-controls form { gap: 1.1rem; }
+.entry-controls label { font-size: .9rem; font-weight: 650; }
+.entry-controls input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: .65rem .85rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--edge);
+  border-radius: .5rem;
+}
+.entry-controls .vibes-password { position: relative; display: block; }
+.entry-controls .vibes-password input { padding-inline-end: 4.4rem; }
+.entry-controls .vibes-password button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  min-height: 44px;
+  min-width: 3.9rem;
+  padding: .3rem .65rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 650;
+}
+.entry-controls .vibes-password button:hover { color: var(--ink); }
+.entry-controls .vibes-primary, .entry-controls .vibes-primary:hover:not(:disabled) {
+  min-height: 48px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.entry-controls .vibes-primary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-accent); }
+.entry-help { margin: .25rem 0 .75rem; font-size: .875rem; color: var(--muted); }
+.entry-help summary { width: fit-content; min-height: 44px; padding-block: .65rem; cursor: pointer; }
+.entry-help p { margin: 0 0 .75rem; }
+.entry-guest { border-top: 1px solid var(--edge); padding-top: 1.35rem; }
+.entry-guest button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  width: 100%;
+  min-height: 46px;
+  color: var(--ink);
+  font-weight: 650;
+}
+.entry-guest p { margin: .7rem 0 0; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.entry-controls [role="alert"] { margin: 0; border: 1px solid var(--accent); border-radius: .5rem; line-height: 1.45; }
+@media (max-width: 700px) {
+  .vibes-entry { padding-inline: 1rem; }
+  .entry-masthead { padding-block: .1rem .55rem; }
+  main.entry-panel { grid-template-columns: minmax(0, 1fr); max-width: 30rem; margin-top: 1.15rem; }
+  .entry-room {
+    min-height: 10.5rem;
+    padding: 1.25rem;
+    border-radius: 1.1rem 1.1rem 0 0;
+    background-position: center, 61% 52%;
+    background-image: linear-gradient(90deg, #071e24f5, #071e24d9 40%, #071e2440), repeating-radial-gradient(ellipse at 82% 28%, #33716c 0 3px, #265458 4px 8px, #163e42 9px 25px);
+  }
+  .entry-room h1 { max-width: none; font-size: clamp(2.3rem, 9vw, 3rem); }
+  .entry-room p { margin-top: .5rem; max-width: 25ch; font-size: .95rem; }
+  .entry-controls { padding: 1.3rem 1.25rem 1.45rem; }
+  .entry-controls form { gap: .8rem; }
+  .entry-help { margin-bottom: .45rem; }
+  .entry-guest { padding-top: 1rem; }
+}
+
+.vibes-account-details { margin-block:1.5rem; padding-block:1.25rem; border-block:1px solid var(--edge); }
+.vibes-account-details h2 { margin:0 0 .85rem; font-size:1.45rem; }
+.vibes-account-details dl { display:grid; gap:.5rem; }
+.vibes-account-details dt { color:var(--muted); font-size:.875rem; }
+.vibes-account-details dd { margin:0; overflow-wrap:anywhere; font-weight:600; }
+.account-detail-actions { display:flex; flex-wrap:wrap; gap:.5rem; }

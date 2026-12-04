@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Generate a local Vibes installation configuration. Secrets stay in .vibes."""
+import argparse
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--origin', required=True, help='Exact HTTPS origin, e.g. https://localhost:8443')
+parser.add_argument('--music', type=Path, required=True)
+parser.add_argument('--audiobooks', type=Path, required=True)
+parser.add_argument('--bind', default='127.0.0.1', help='IP address for published ports')
+args = parser.parse_args()
+base = Path(__file__).resolve().parent
+state = base / '.vibes'
+if os.geteuid() != 0:
+    parser.error('Run configure with sudo to create root-owned database passwords and mount attestations.')
+origin = urlsplit(args.origin)
+if origin.scheme != 'https' or not origin.hostname or origin.username is not None or origin.password is not None or origin.path or origin.query or origin.fragment or not re.fullmatch(r'[a-z0-9.-]+', origin.hostname) or origin.port == 0:
+    parser.error('Use an HTTPS DNS name or IPv4 origin with no path or credentials.')
+canonical_origin = 'https://' + origin.hostname + (':' + str(origin.port) if origin.port and origin.port != 443 else '')
+if canonical_origin != args.origin:
+    parser.error('Use the canonical origin ' + canonical_origin)
+bind = str(ipaddress.IPv4Address(args.bind))
+roots = []
+attested = []
+paths = []
+for id_, kind, path in [('music', 'track', args.music), ('audiobooks', 'audiobook', args.audiobooks)]:
+    path = path.resolve(strict=True)
+    if not path.is_dir() or path == Path('/') or path == base or base.is_relative_to(path) or path.is_relative_to(state) or any(c in str(path) for c in ['\n','\r',"'","\\"]):
+        parser.error('Choose distinct media directories outside the application or secret directory.')
+    paths.append(path)
+    mount = json.loads(subprocess.check_output(['findmnt','-n','-J','-T',str(path),'-o','UUID,MAJ:MIN']))['filesystems'][0]
+    uuid, device = mount.get('uuid'), mount.get('maj:min')
+    if not uuid or not re.fullmatch(r'[a-fA-F0-9-]{4,128}',uuid) or not re.fullmatch(r'[0-9]+:[0-9]+',device or ''):
+        parser.error(f'{path} must be on a local Linux filesystem with a filesystem UUID visible to findmnt.')
+    target = '/media/' + id_
+    roots.append(dict(id=id_, kind=kind, purpose='library', canonicalPath=target, mountPath=target, expectedFilesystemUuid=uuid))
+    attested.append(dict(id=id_,expectedFilesystemUuid=uuid,majorMinor=device))
+if paths[0].is_relative_to(paths[1]) or paths[1].is_relative_to(paths[0]):
+    parser.error('Music and audiobook directories must not overlap.')
+
+if state.is_symlink():
+    parser.error('The local secret directory must not be a symlink.')
+os.umask(0o077)
+state.mkdir(exist_ok=True,mode=0o700)
+if state.stat().st_uid != 0 or state.stat().st_mode & 0o077:
+    parser.error('.vibes must be root-owned and private.')
+
+def write(path, data, mode, gid, replace=True):
+    if path.is_symlink():
+        parser.error(f'Refusing symbolic link {path}')
+    if not replace and path.exists():
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as tmp:
+        try:
+            tmp.write(data)
+            os.fchown(tmp.fileno(),0,gid)
+            os.fchmod(tmp.fileno(),mode)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.replace(tmp.name,path)
+        finally:
+            if os.path.exists(tmp.name):
+                os.unlink(tmp.name)
+
+# A rerun may refresh the mount mapping but never rotates credentials.
+credentials = {'postgres-password':lambda:secrets.token_hex(32).encode(),
+               'guest-key':lambda:secrets.token_bytes(32)}
+for filename, role in [('database-url','vibes_media'),('auth-db-url','vibes_web_auth'),('scan-db-url','vibes_scan')]:
+    credentials[filename] = lambda role=role: f'postgresql://{role}:{secrets.token_hex(32)}@db:5432/vibes'.encode()
+available = [name for name in credentials if (state/name).is_file()]
+if available and len(available) != len(credentials):
+    parser.error('Incomplete credentials in .vibes. Restore the complete private configuration before continuing.')
+for name, make in credentials.items():
+    if not (state/name).exists():
+        write(state/name,make(),0o440,10001,False)
+write(state/'library-roots.json',json.dumps(roots).encode(),0o444,0)
+write(state/'mount-attestation.json',json.dumps(dict(schemaVersion=1,generatedAt=int(time.time()),roots=attested)).encode(),0o444,0)
+settings = dict(VIBES_PUBLIC_ORIGIN=args.origin,VIBES_HOST=origin.hostname,VIBES_HTTPS_PORT=str(origin.port or 443),VIBES_BIND_ADDRESS=bind,MUSIC_DIR=str(paths[0]),AUDIOBOOK_DIR=str(paths[1]))
+write(base/'.env', ''.join(f"{k}='{v}'\n" for k,v in settings.items()).encode(),0o644,0)
+print('Configured Ezra Vibes at', canonical_origin)

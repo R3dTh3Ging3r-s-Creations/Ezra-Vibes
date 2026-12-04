@@ -1,0 +1,66 @@
+{
+ admin off
+ persist_config off
+}
+https://{$VIBES_HOST:localhost} {
+ header {
+  X-Content-Type-Options nosniff
+  Referrer-Policy same-origin
+  Cache-Control "private, no-store"
+  X-Frame-Options DENY
+  Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+ }
+ @adminImage {
+  method PUT
+  path_regexp adminPNG ^/api/admin/artwork/candidates/[A-Fa-f0-9-]{36}/(revisions/[1-9][0-9]*/preview|local-replacement)$
+ }
+ handle @adminImage {
+  request_body {
+   max_size 2097152
+  }
+  reverse_proxy runtime:4101
+ }
+ @auth path /api/auth/* /api/admin/*
+ handle @auth {
+  request_body {
+   max_size 8KB
+  }
+  reverse_proxy runtime:4101
+ }
+ @api path /health/ready /api/*
+ handle @api {
+  request_body {
+   max_size 1MB
+  }
+  reverse_proxy runtime:4101
+ }
+ @adminAssets path /assets/vibes-admin/* /assets/LocalAccounts-*
+ handle @adminAssets {
+  forward_auth runtime:4101 {
+   uri /internal/admin-asset
+  }
+  root * /public
+  file_server
+ }
+ @screen {
+  method GET HEAD
+  path / /login /index.html /music /music/* /audiobooks /audiobooks/* /account /admin /admin/accounts /admin/account-activity /admin/upload-review /admin/resumable-uploads /admin/library /admin/audiobook-reviews /admin/podcasts /admin/suggestions /admin/metadata /admin/artwork /admin/service-status
+ }
+ handle @screen {
+  header X-Ezra-App-Shell "1"
+  root * /public
+  rewrite * /index.html
+  file_server
+ }
+ @assets {
+  method GET HEAD
+  path /assets/* /THIRD-PARTY-NOTICES.md
+ }
+ handle @assets {
+  root * /public
+  file_server
+ }
+ handle {
+  respond 404
+ }
+}
