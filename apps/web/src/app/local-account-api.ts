@@ -1,3 +1,4 @@
+import {retryTransport, transportInterrupted} from '../api/retry-transport';
 import type { Session } from '../api/auth/session';
 export const localAccounts = import.meta.env.VITE_VIBES_ACCOUNTS === 'true';
 export type Principal = Session & {
@@ -48,24 +49,30 @@ export async function accountRequest<T>(path: string, method = 'GET', data?: unk
   else if (path.startsWith('/api/admin/')) fenceAdminRequest(headers, method);
   else if (path === '/api/auth/reauth' || path === '/api/auth/change-password')
     fenceAccountWrite(headers, method);
-  const response = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    redirect: 'error',
-    ...(path === '/api/session' ? { priority: 'high' as const } : {}),
-    signal: AbortSignal.timeout(path.endsWith('/welcome-email') ? 20000 : 4000),
-    headers,
-    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new AccountError(
-      result.error || 'Vibes is temporarily unavailable.',
-      response.status,
-      result.code,
-    );
-  return result as T;
+  const request = async () => {
+    const response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      ...(path === '/api/session' ? { priority: 'high' as const } : {}),
+      signal: AbortSignal.timeout(path.endsWith('/welcome-email') ? 20000 : 4000),
+      headers,
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new AccountError(
+        result.error || 'Vibes is temporarily unavailable.',
+        response.status,
+        result.code,
+      );
+    }
+    return await response.json() as T;
+  };
+  // Context initialization returns the existing context when its cookie is present.
+  return (path === '/api/session' && method === 'GET') || path === '/api/auth/context'
+    ? retryTransport(request) : request();
 }
 export type BrowserContext = { revision: number; contextTag: string; guestAccessEnabled?: boolean };
 export async function browserContext(): Promise<BrowserContext> {
@@ -76,11 +83,39 @@ export async function browserContext(): Promise<BrowserContext> {
 }
 export async function choose(action: string, ctx: BrowserContext, data: Record<string, unknown> = {}) {
   return navigator.locks.request('vibes-account-choice', async () => {
-    const result = await accountRequest<{ destination: string; revision: number }>(
+    const submit = () => accountRequest<{ destination: string; revision: number }>(
       '/api/auth/' + action,
       'POST',
       { ...data, revision:ctx.revision, contextTag:ctx.contextTag },
     );
+    let result;
+    try {
+      result = await submit();
+    } catch (error) {
+      if (action !== 'guest' || !transportInterrupted(error)) throw error;
+      const current = await accountRequest<BrowserContext>('/api/auth/context');
+      if (current.contextTag !== ctx.contextTag) throw new AccountError('Browser session changed. Try again.', 409);
+      if (current.revision === ctx.revision) {
+        // The original request and this retry compete for the same revision.
+        try { result = await submit(); }
+        catch (retryError) {
+          if (!(retryError instanceof AccountError && retryError.status === 409) && !transportInterrupted(retryError)) throw retryError;
+        }
+      }
+      if (!result) {
+        const session = await accountRequest<Principal>('/api/session').catch(reason => {
+          if (reason instanceof AccountError && reason.status === 401)
+            throw new AccountError('The connection changed. Choose guest again.', 409);
+          throw reason;
+        });
+        if (session.principalKind !== 'guest' || session.contextTag !== ctx.contextTag || session.contextRevision !== ctx.revision + 1)
+          throw new AccountError('Browser session changed. Try again.', 409);
+        const target = new URL(typeof data.returnTo === 'string' ? data.returnTo : '/music', location.origin);
+        const destination = target.origin === location.origin && /^\/(music|audiobooks|account)(\/|$)/.test(target.pathname)
+          ? target.pathname + target.search + target.hash : '/music';
+        result = {destination, revision: session.contextRevision};
+      }
+    }
     localStorage.setItem('vibes-account-change', crypto.randomUUID());
     return result;
   });

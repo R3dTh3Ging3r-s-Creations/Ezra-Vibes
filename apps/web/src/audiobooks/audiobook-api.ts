@@ -1,3 +1,4 @@
+import {retryTransport} from '../api/retry-transport';
 import {localAccounts,fenceAccountWrite} from '../app/local-account-api';
 import {captureMemberRequestGeneration} from '../api/auth/request-generation';
 export interface BookProgress {chapterId:string;positionMs:number;completed:boolean;revision?:number}
@@ -13,11 +14,14 @@ export async function audiobookRequest<T>(path:string,options:RequestInit={}):Pr
  const headers=new Headers(options.headers);if(options.body!==undefined&&!headers.has('Content-Type'))headers.set('Content-Type','application/json');
  const expire=()=>{const profileId=headers.get('X-Expected-Profile-Id');window.dispatchEvent(profileId?new CustomEvent('scoped-members-access-expired',{detail:{profileId,requestGeneration}}):new Event('members-access-expired'));};
  fenceAccountWrite(headers,options.method);
+ const request=async()=>{
  const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers});
  if(options.signal?.aborted)throw new DOMException('Request superseded','AbortError');
  if(response.status===401||(!localAccounts&&response.status===403)){expire();throw Error(localAccounts?'Your session ended. Sign in to Vibes.':'Members access is unavailable. Reopen Members to verify access.');}
  if(!response.ok){const data=await response.json().catch(()=>null) as {error?:string;code?:string}|null;if(options.signal?.aborted)throw new DOMException('Request superseded','AbortError');if(response.status===409&&(data?.code==='PROFILE_CHANGED'||data?.error==='Members session changed'))expire();throw new AudiobookHttpError(response.status,data?.error??'Audiobooks are temporarily unavailable.');}
  return response.status===204?undefined as T:response.json() as Promise<T>;
+ };
+ return (options.method ?? 'GET') === 'GET' ? retryTransport(request, options.signal) : request();
 }
 
 /** One identity per explicit Save action. Serializing this object once keeps

@@ -13,7 +13,7 @@ Building needs access to Docker Hub, Debian package mirrors and the public npm r
 Clone the release and substitute the absolute paths to your media folders. Supply your own owner username, email and password.
 
 ```sh
-git clone --branch v0.1.1 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
+git clone --branch v0.1.2 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
 cd ezra-vibes
 sudo ./configure --origin https://localhost:8443 \
   --music /absolute/path/to/Music --audiobooks /absolute/path/to/Audiobooks

@@ -82,11 +82,42 @@ try {
 
   await setGuests(admin, true);
   const guest = await separatePage();
+  // Exercise a fresh guest choice when its first request never reaches the server.
+  let interruptedChoice = false;
+  await guest.route('**/api/auth/guest', route => {
+    interruptedChoice = true;
+    return route.abort('internetdisconnected');
+  }, {times:1});
+  let interruptedContext = false;
+  await guest.route('**/api/auth/context', route => {
+    interruptedContext = true;
+    return route.abort('internetdisconnected');
+  }, {times:1});
   await guest.goto('/login');
   await guest.getByRole('button', { name:'Continue as guest', exact:true }).click();
   await guest.getByRole('link', { name:'Account', exact:true }).waitFor();
   assert.equal((await getJson(guest, '/api/session')).principalKind, 'guest');
   assert.equal((await guest.request.get('/api/admin/accounts')).status(), 403);
+  assert(interruptedContext && interruptedChoice);
+  // A response can also be lost after the guest cookies have been received.
+  const confirmed = await separatePage();
+  await confirmed.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (args[0] === '/api/auth/guest' && response.ok) {
+        sessionStorage.setItem('tested-guest-response-loss','yes');
+        throw new TypeError('Simulated network change after guest admission');
+      }
+      return response;
+    };
+  });
+  await confirmed.goto('/login');
+  await confirmed.getByRole('button',{name:'Continue as guest', exact:true}).click();
+  await confirmed.getByRole('link',{name:'Account',exact:true}).waitFor();
+  assert.equal(await confirmed.evaluate(() => sessionStorage.getItem('tested-guest-response-loss')), 'yes');
+  assert.equal((await getJson(confirmed,'/api/session')).contextRevision, 1);
+  console.log('PASS interrupted context and guest admission recovered, including a lost response after commit');
   await setGuests(admin, false);
   assert.equal((await guest.request.get('/api/session')).status(), 401);
   const visitor = await separatePage();
@@ -134,18 +165,32 @@ try {
   compose('up', '-d', '--wait', 'db', 'runtime', 'web');
   const fresh = await separatePage();
   await signIn(fresh, listener);
+  let interruptedBook = false;
+  await fresh.route('**' + bookApi, route => {
+    interruptedBook = true;
+    return route.abort('internetdisconnected');
+  }, {times:1});
   await fresh.goto(bookUrl.href);
   const persisted = (await getJson(fresh, bookApi, session.profileId)).progress;
   assert.equal(persisted.chapterId, second.id);
   assert(Math.abs(persisted.positionMs - saved.positionMs) < 150, 'Persisted position differs after restart');
   await fresh.getByRole('heading',{name:'Test chapter two',exact:true}).waitFor();
   await expect.poll(() => fresh.locator('audio[data-audiobook-player]').evaluate(a => a.currentTime*1000)).toBeCloseTo(second.startMs + persisted.positionMs, -2);
+  assert(interruptedBook);
+  await fresh.getByRole('region',{name:'Audiobook player'}).getByRole('button',{name:'Play audiobook',exact:true}).click();
+  await expect.poll(() => fresh.locator('audio[data-audiobook-player]').evaluate(a => a.currentTime*1000))
+    .toBeGreaterThan(second.startMs + persisted.positionMs + 350);
+  await fresh.getByRole('region',{name:'Audiobook player'}).getByRole('button',{name:'Pause audiobook',exact:true}).click();
+  await expect.poll(async () => (await getJson(fresh, bookApi, session.profileId)).progress.positionMs)
+    .toBeGreaterThan(persisted.positionMs + 250);
+  const finalProgress = (await getJson(fresh, bookApi, session.profileId)).progress;
+  console.log('PASS interrupted audiobook load resumed and played from the saved offset');
   const newGuest = await separatePage();
   await newGuest.goto('/login');
   await newGuest.getByText('Guest access is off. Sign in with a Vibes account to listen.', {exact:true}).waitFor();
   if (process.env.VIBES_TEST_RECEIPT) {
     await writeFile(process.env.VIBES_TEST_RECEIPT, JSON.stringify({
-      ...listener, profileId: session.profileId, bookId: book.id, chapterId: second.id, positionMs: persisted.positionMs,
+      ...listener, profileId: session.profileId, bookId: book.id, chapterId: second.id, positionMs: finalProgress.positionMs,
     }), { flag: 'wx', mode: 0o600 });
   }
   console.log('PASS restarted PostgreSQL, runtime and web; a new browser profile resumed the saved chapter and offset, guest policy persisted');
