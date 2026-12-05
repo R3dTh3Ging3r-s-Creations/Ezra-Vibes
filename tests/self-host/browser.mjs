@@ -86,6 +86,7 @@ try {
   await guest.getByRole('button', { name:'Continue as guest', exact:true }).click();
   await guest.getByRole('link', { name:'Account', exact:true }).waitFor();
   assert.equal((await getJson(guest, '/api/session')).principalKind, 'guest');
+  assert.equal((await guest.request.get('/api/admin/accounts')).status(), 403);
   await setGuests(admin, false);
   assert.equal((await guest.request.get('/api/session')).status(), 401);
   const visitor = await separatePage();

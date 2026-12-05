@@ -13,7 +13,7 @@ Building needs access to Docker Hub, Debian package mirrors and the public npm r
 Clone the release and substitute the absolute paths to your media folders. Supply your own owner username, email and password.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
+git clone --branch v0.1.1 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
 cd ezra-vibes
 sudo ./configure --origin https://localhost:8443 \
   --music /absolute/path/to/Music --audiobooks /absolute/path/to/Audiobooks
@@ -52,7 +52,7 @@ Open **Music** for tracks and stations, or **Audiobooks** for the library and ch
    curl -fsS https://music.example.org/health/ready
    ```
 
-3. Open the public HTTPS URL and sign in. Caddy requests and renews the certificate. Preserve its data volume. Cookies are specific to the origin, so changing the hostname requires signing in there.
+3. Open the public HTTPS URL and sign in. Caddy requests and renews the certificate. Preserve its data volume. Sign-in rate limits use the IP address of the connection to Caddy. If you add a reverse proxy in front of Caddy, its clients share that proxy’s per-address limit. Cookies are specific to the origin, so changing the hostname requires signing in there.
 
 ## Backup and restore
 

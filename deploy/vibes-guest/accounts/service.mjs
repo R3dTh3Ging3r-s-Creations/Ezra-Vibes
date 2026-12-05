@@ -110,7 +110,7 @@ async function throttle(db, keys) {
   }
 }
 function source(req) {
-  return req.headers['cf-connecting-ip'] || req.socket.remoteAddress || 'unknown';
+  return req.headers['x-vibes-client-ip'] || req.socket.remoteAddress || 'unknown';
 }
 export async function createAccounts({ pool, key, origin, operationEnabled = () => true, sendWelcome = resendWelcome() }) {
   const dummy = await hashPassword(randomToken());

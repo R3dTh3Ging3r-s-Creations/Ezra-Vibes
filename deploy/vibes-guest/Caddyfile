@@ -10,6 +10,8 @@ https://{$VIBES_HOST:localhost} {
   X-Frame-Options DENY
   Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
  }
+ # Derive the rate-limit identity from the connection accepted by this frontend.
+ request_header X-Vibes-Client-IP {http.request.remote.host}
  @adminImage {
   method PUT
   path_regexp adminPNG ^/api/admin/artwork/candidates/[A-Fa-f0-9-]{36}/(revisions/[1-9][0-9]*/preview|local-replacement)$
