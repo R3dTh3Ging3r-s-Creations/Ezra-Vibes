@@ -155,7 +155,7 @@ export class MediaRepository {
    * own library-media-admission until this work and the transaction commit are
    * complete. Keep lock order: media-admission, then library-reconciliation. */
   async reconcileSourcesInTransaction(client: PoolClient, rootId: string, entries: Iterable<ObservedSource>|AsyncIterable<ObservedSource>, actorProfileId: UUID, afterReconcile?: (rootId: string, client: PoolClient) => Promise<void>, onSource?: (processed:number) => void,
-    managedGroupingHistoryLimit?: number): Promise<ReconcileReport> {
+    managedGroupingHistoryLimit?: number, additive=false): Promise<ReconcileReport> {
       if(managedGroupingHistoryLimit!==undefined&&(!Number.isSafeInteger(managedGroupingHistoryLimit)||managedGroupingHistoryLimit<1||managedGroupingHistoryLimit>50_000))
         throw Error('Invalid managed grouping history limit');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('library-reconciliation'))");
@@ -181,7 +181,7 @@ export class MediaRepository {
       // Preserve the historical snapshot and row locks, but do not toggle the
       // presence of paths that this scan will see again.
       let afterPath: string|null = null;
-      for (;;) {
+      while (!additive) {
         const next: {last_path:string|null} = (await client.query<{last_path:string|null}>(`
           WITH page AS MATERIALIZED (
             SELECT id,relative_path,media_item_id FROM source_files
@@ -244,12 +244,13 @@ export class MediaRepository {
           )
           SELECT EXISTS(SELECT 1 FROM source_files s WHERE s.media_item_id = $1 AND s.present
             AND (s.root_id <> $3 OR EXISTS(SELECT 1 FROM pg_temp.ezra_reconcile_seen_sources seen WHERE seen.id=s.id))) AS duplicate,
-            (SELECT media_item_id FROM pg_temp.ezra_reconcile_previous WHERE relative_path = $2) AS old_id`,
+            ${additive?"(SELECT media_item_id FROM source_files WHERE root_id=$3 AND relative_path=$2)":"(SELECT media_item_id FROM pg_temp.ezra_reconcile_previous WHERE relative_path = $2)"} AS old_id`,
           [id, entry.relativePath, rootId]);
         const {duplicate, old_id: oldId} = observation.rows[0]!;
         if (duplicate) duplicates++;
         if (oldId && oldId !== id) {
           replaced++;
+          await client.query('INSERT INTO pg_temp.ezra_reconcile_observed VALUES($1) ON CONFLICT DO NOTHING',[oldId]);
           await client.query(`INSERT INTO admin_audit_events (id, actor_profile_id, action, target_type, target_id, details)
             VALUES ($1,$2,'library.source_replaced','media_item',$3,$4)`, [randomUUID(), actorProfileId, oldId, JSON.stringify({ rootId, replacementItemId: id })]);
         }
@@ -275,7 +276,7 @@ export class MediaRepository {
       // The iterator finished successfully. Mark only unseen historical paths
       // missing, using bounded pages inside the same catalog transaction.
       afterPath = null;
-      for (;;) {
+      while (!additive) {
         const next: {last_path:string|null} = (await client.query<{last_path:string|null}>(`
           WITH page AS MATERIALIZED (
             SELECT relative_path,source_id FROM pg_temp.ezra_reconcile_previous

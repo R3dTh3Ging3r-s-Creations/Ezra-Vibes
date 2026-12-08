@@ -31,3 +31,10 @@ GRANT INSERT ON admin_audit_events TO vibes_scan;
 GRANT SELECT, INSERT, DELETE ON artwork_target_epoch_pending TO vibes_scan;
 GRANT SELECT, INSERT, UPDATE ON artwork_target_epochs TO vibes_scan;
 GRANT SELECT ON public.catalog_scan_revisions TO vibes_media;
+
+GRANT SELECT ON vibes_library_scans TO vibes_web_auth, vibes_scan;
+GRANT EXECUTE ON FUNCTION vibes_submit_scan(uuid,uuid,text,text[],text[]), vibes_resume_scan(uuid,uuid) TO vibes_web_auth;
+GRANT UPDATE(status, updated_at, run_id, checked, added, updated, skipped, reason, resumable)
+  ON vibes_library_scans TO vibes_scan;
+GRANT SELECT, INSERT, UPDATE, DELETE ON portable_scan_files, portable_scan_directories, portable_scan_receipts TO vibes_scan;
+GRANT EXECUTE ON FUNCTION vibes_submit_scan(uuid,uuid,text,text[],text[]) TO vibes_scan;

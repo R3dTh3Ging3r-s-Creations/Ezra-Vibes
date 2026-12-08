@@ -4,6 +4,7 @@ import {loadAudioArtifact} from '/opt/ezra-vibes/runtime/artifact.mjs';
 import {readDatabaseSecret} from '/opt/ezra-vibes/runtime/secret.mjs';
 import {admitProtocol, ordinaryRoute, requestHeaders} from '/opt/ezra-vibes/runtime/policy.mjs';
 import {createAccounts} from './accounts/service.mjs';
+import {scanSection} from './admin/scans.mjs';
 import {accountSections, adminConfig, createAdminRegistry} from './admin/sections.mjs';
 
 const origin = process.env.VIBES_PUBLIC_ORIGIN;
@@ -62,7 +63,7 @@ app.setErrorHandler((error,request,reply)=>{
 const server = app.server;
 const [dispatch] = server.listeners('request');
 server.removeListener('request', dispatch);
-registry = createAdminRegistry(accountSections(accounts),adminSettings);
+registry = createAdminRegistry([...accountSections(accounts),scanSection(authDatabase,roots)],adminSettings);
 function deny(res,status) { res.writeHead(status,{'Cache-Control':'private, no-store'}); res.end(); }
 function guardStream(req,res,started) {
   // Bound the outstanding proof even if DB acquisition stalls. Never renew from

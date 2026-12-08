@@ -17,5 +17,7 @@ export const sectionPath = (id: string) => '/admin/' + id;
 export function availableSections(user: Principal) {
   if (user.principalKind !== 'account' || !user.canManageAccounts) return [];
   const enabled = user.adminSections === undefined ? ['accounts', 'account-activity'] : user.adminSections;
-  return sections.filter(section => enabled.includes(section.id));
+  return sections.filter(section => enabled.includes(section.id)).map(section =>
+    section.id === 'library' && user.adminOperations?.includes('library.scan')
+      ? {...section, title: 'Library scans'} : section);
 }

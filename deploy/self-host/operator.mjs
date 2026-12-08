@@ -5,13 +5,6 @@ import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
 import pg from '../audio/apps/api/node_modules/pg/esm/index.mjs';
 import {migrate} from '../audio/apps/api/dist/db/migrate.js';
-import {Scanner} from '../audio/apps/api/dist/modules/library/scanner.js';
-import {MediaRepository} from '../audio/apps/api/dist/db/repositories/media-repository.js';
-import {IdentityReconciler} from '../audio/apps/api/dist/modules/library/identity-reconciler.js';
-import {BookRepository} from '../audio/apps/api/dist/modules/audiobooks/book-repository.js';
-import {libraryRootsFromEnvironment,createAudiobookReconcileHook} from '../audio/apps/api/dist/modules/library/library-config.js';
-import {LibraryMediaAdmission} from '../audio/apps/api/dist/modules/library/media-admission.js';
-import {assertNoPendingPublication} from '../audio/apps/api/dist/modules/uploads/publication-reservations.js';
 import {hashPassword,normalizedEmail,normalizedUsername} from '../guest/accounts/password.mjs';
 
 const secret = async path => (await readFile(path,'utf8')).trim();
@@ -98,29 +91,14 @@ async function owner(pool,action,args){
   });
   console.log('Owner account ready.');
 }
-async function scan(pool){
-  const roots=libraryRootsFromEnvironment({MEDIA_LIBRARY_ROOTS_FILE:config+'library-roots.json'});
-  if(roots?.length!==2)throw Error('Invalid music and audiobook roots.');
-  const {rows:[owner]}=await pool.query("SELECT id FROM profiles WHERE role='admin'");
-  if(!owner)throw Error('Create the first owner before scanning.');
-  const reconcile=new IdentityReconciler(new MediaRepository(pool),owner.id,createAudiobookReconcileHook(roots,new BookRepository(pool)));
-  const admission=new LibraryMediaAdmission(pool);
-  for(const root of roots){
-    const report=await admission.run(async client=>{
-      await assertNoPendingPublication(client,root.id);
-      return new Scanner({roots,collectAudiobookCredits:true,reconcile:(id,items,progress)=>reconcile.reconcile(id,items,progress,client)}).scanRoot(root.id);
-    });
-    console.log(root.id,JSON.stringify(report));
-  }
-}
 async function main(){
   const [command,...args]=process.argv.slice(2);
-  if(!['owner','recover','migrate','scan'].includes(command) || (['scan','migrate'].includes(command)&&args.length))throw Error('Commands: migrate, owner USERNAME EMAIL, recover USERNAME, scan.');
-  const connectionString=command==='scan'?await secret(config+files.vibes_scan):'postgresql://postgres:'+encodeURIComponent(await secret('/run/secrets/postgres-password'))+'@db:5432/vibes';
+  if(command==='scan')throw Error('Use docker compose run --rm scanner to queue a scan.');
+  if(!['owner','recover','migrate'].includes(command) || (command==='migrate'&&args.length))throw Error('Commands: migrate, owner USERNAME EMAIL, recover USERNAME.');
+  const connectionString='postgresql://postgres:'+encodeURIComponent(await secret('/run/secrets/postgres-password'))+'@db:5432/vibes';
   const pool=new pg.Pool({connectionString,max:2,connectionTimeoutMillis:10000});
   try{
     if(command==='migrate')await install(pool);
-    else if(command==='scan')await scan(pool);
     else await owner(pool,command,args);
   }finally{await pool.end();}
 }

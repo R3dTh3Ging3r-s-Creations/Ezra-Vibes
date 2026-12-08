@@ -88,15 +88,17 @@ services:
       - *scan-dsn
     tmpfs: [/tmp]
 
-  scanner:
-    profiles: [tools]
+  scan-worker: &scan-worker
+    restart: unless-stopped
     build: {<<: *source-build, target: runtime}
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    entrypoint: [node, /opt/ezra-vibes/self-host/operator.mjs, scan]
+    entrypoint: [node, /opt/ezra-vibes/self-host/scan-worker.mjs]
     environment:
+      VIBES_SCAN_MAX_INVENTORY_MIB: ${VIBES_SCAN_MAX_INVENTORY_MIB:-4096}
+      VIBES_SCAN_MAX_ENTRIES: ${VIBES_SCAN_MAX_ENTRIES:-250000}
       MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
     depends_on:
       db: {condition: service_healthy}
@@ -109,6 +111,12 @@ services:
       - *scan-dsn
     tmpfs: [/tmp]
 
+  scanner:
+    <<: *scan-worker
+    profiles: [tools]
+    restart: "no"
+    command: [once]
+
   runtime:
     build: {<<: *source-build, target: runtime}
     user: "10001:10001"
@@ -120,8 +128,8 @@ services:
     environment:
       VIBES_PUBLIC_ORIGIN: ${VIBES_PUBLIC_ORIGIN:?Run ./configure first}
       MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
-      VIBES_ADMIN_SECTIONS: accounts,account-activity
-      VIBES_ADMIN_OPERATIONS: accounts.create,accounts.reset,accounts.disable,accounts.enable,accounts.delete,accounts.guest-access
+      VIBES_ADMIN_SECTIONS: accounts,account-activity,library
+      VIBES_ADMIN_OPERATIONS: accounts.create,accounts.reset,accounts.disable,accounts.enable,accounts.delete,accounts.guest-access,library.scan
     volumes:
       - *music
       - *audiobooks
@@ -139,6 +147,7 @@ services:
     networks: [backend]
     depends_on:
       db: {condition: service_healthy}
+      scan-worker: {condition: service_started}
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:4101/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s

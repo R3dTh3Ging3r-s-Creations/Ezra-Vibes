@@ -88,3 +88,12 @@
 .vibes-library dd {
   margin: 0;
 }
+
+.vibes-library .scan-count { display: contents; }
+
+.vibes-library .admin-actions .vibes-primary {
+  align-self: end;
+  background: var(--accent, #d5ed90);
+  color: #152229;
+  font-weight: 700;
+}

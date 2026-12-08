@@ -43,7 +43,7 @@ export function ManagedLibraryStatus({profileId,supported,local=false}:{profileI
  return <section aria-labelledby="managed-library-title" style={{overflowWrap:'anywhere'}}>
   <h2 id="managed-library-title">Library status</h2>
   <h3>Externally managed scans</h3>
-  <p>Library scans run under the server operator. This page reads saved progress and cannot start or change a scan.</p>
+  <p>View saved progress and publication receipts for scans run by the server operator.</p>
   {!supported?<><p role="status">This server does not support managed library status.</p><p>Reload this page after the server is updated to check support again.</p><button type="button" onClick={()=>window.location.reload()}>Check server support</button></>:<>
    <button type="button" aria-disabled={loading} onClick={()=>manualRefresh.current?.()}>{snapshot?'Refresh scan status':'Retry scan status'}</button>
    <p>{polling==='stopped'?'Automatic updates stopped. Retry to check access again.':polling==='paused'?'Automatic updates paused while this page is hidden.':retrySeconds!==null?'Automatic updates will retry after a temporary read failure.':'Updates automatically every 5 seconds while this page is visible.'}</p>
