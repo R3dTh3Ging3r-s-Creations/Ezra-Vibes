@@ -17,9 +17,9 @@ Use plain integer values without separators. For a 69,000-entry root, the defaul
 
 ## Recovery and publication
 
-Status and checkpoints live in PostgreSQL. A restarted worker takes ownership of interrupted work. A stopped job provides a reason in Admin. Restore missing disks or directory permissions, or adjust the stated budget, before resuming. Run `docker compose logs --tail=100 scan-worker` for the job ID. Keep the same database, configured root IDs and mount paths.
+The first request after upgrading starts a new scan. A stopped job from the previous scanner uses a different checkpoint format. Status and checkpoints for the new worker live in PostgreSQL. A restarted worker takes ownership of interrupted work. A stopped job provides a reason in Admin. Restore missing disks or directory permissions, or adjust the stated budget, before resuming. Run `docker compose logs --tail=100 scan-worker` for the job ID. Keep the same database, configured root IDs and mount paths.
 
-The scanner verifies the tree before publishing new and changed items in a transaction. A retry reuses verified work and can repeat filesystem checks. Catalog publication is atomic per root and needs an uninterrupted database transaction. Large first-time scans can hold the shared media-publication lock for an extended period. Schedule them away from uploads and back up first.
+The scanner verifies the tree before publishing new and changed items in a transaction. A retry reuses verified work and can repeat filesystem checks. Catalog publication is atomic per root and needs an uninterrupted database transaction. The first full music run and its unchanged rescan are documented in the [isolated qualification results](scanner-qualification.md). Large first-time scans can hold the shared media-publication lock for an extended period. Schedule them away from uploads and back up first.
 
 Scans preserve entries for missing files. A previously observed folder that disappears stops publication for that root. Restore the folder and resume. This conservative policy leaves deliberately removed paths in the catalog too. Moving a file may leave its old path as well as its new path. Permanent library cleanup requires a separate operation. An audiobook grouping component exceeding 2,000 files or 8 MiB of source metadata stops the job for review.
 
