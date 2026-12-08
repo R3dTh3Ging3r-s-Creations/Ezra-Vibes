@@ -13,7 +13,7 @@ Building needs access to Docker Hub, Debian package mirrors and the public npm r
 Clone the release and substitute the absolute paths to your media folders. Supply your own owner username, email and password.
 
 ```sh
-git clone --branch v0.1.2 https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
+git clone https://github.com/R3dTh3Ging3r-s-Creations/Ezra-Vibes.git ezra-vibes
 cd ezra-vibes
 sudo ./configure --origin https://localhost:8443 \
   --music /absolute/path/to/Music --audiobooks /absolute/path/to/Audiobooks
@@ -37,7 +37,7 @@ Sign in, then go to **Account → Admin → Accounts → Add account**. Supply t
 
 Guest access starts enabled on an empty installation. **Admin → Accounts → Guest access** controls whether visitors may choose **Continue as guest**. Turning it off ends guest access. Named logins remain available. No mail provider, Cloudflare account or Labs identity is required.
 
-Open **Music** for tracks and stations, or **Audiobooks** for the library and chapter player. After you add, move or remove media, run `docker compose run --rm scanner` and refresh the library. Media remains in its original folders. Use stable relative paths when moving an installation.
+Open **Music** for tracks and stations, or **Audiobooks** for the library and chapter player. After adding or editing files, open **Admin → Library → Scan Library**, choose Music, Audiobooks or Both, and submit. You can close the page and return to check progress. A terminal alternative is `docker compose run --rm scanner`. See [scanner settings, recovery and limits](scanner.md). Media remains in its original folders. Use stable relative paths when moving an installation.
 
 ## Public HTTPS
 
@@ -58,7 +58,7 @@ Open **Music** for tracks and stations, or **Audiobooks** for the library and ch
 
 `./tools/backup /absolute/path/to/new-backup-directory` produces a consistent PostgreSQL dump, the guest signing key and checksums. Use private, preferably encrypted off-host storage. Back up the media folders separately. Retain the release version, origin and folder settings. Back up the Caddy data volume securely if the restored server must retain its local certificate trust.
 
-For recovery, make a fresh installation of the same release and place the media at the expected relative paths. Run configure and build the images. Before creating a user or scanning, leave web and runtime stopped and run:
+For recovery, make a fresh installation of the same release and place the media at the expected relative paths. Run configure and build the images. Before creating a user or scanning, leave web, runtime and scan-worker stopped and run:
 
 ```sh
 sudo ./tools/restore /absolute/path/to/backup-directory
@@ -73,7 +73,7 @@ Back up first and record your current version. Check out the reviewed new releas
 
 ```sh
 docker compose --profile tools build --pull
-docker compose stop web runtime
+docker compose stop web runtime scan-worker
 docker compose run --rm operator migrate
 docker compose up -d --wait runtime web
 docker compose ps

@@ -18,12 +18,24 @@ import type {PersistentMetadataKey} from './persistent-metadata-cache.js';
 export interface ObservedSource { relativePath: string; contentHash: string; kind: MediaItem['kind']; title: string; metadata: JsonValue }
 export interface VerifiedSourceIdentity { device:string; inode:string; size:string; mtimeNs:string; ctimeNs:string }
 type MetadataCheckpoint={parserPolicy:string;read:(key:Pick<ObservedSource,'relativePath'|'contentHash'|'kind'> & {identity:VerifiedSourceIdentity})=>Promise<Awaited<ReturnType<MetadataReader>>|undefined>};
+export interface ScanDirectory { branch:string; path:string; device:string; inode:string; ctimeNs:string; mtimeNs:string }
+export type VerifyLeafFile=(relativePath:string,handle:FileHandle)=>Promise<void>;
+export interface LeafWork {entries:number;files:number;audio:number;eligible:number;rejected:number;skipped:number;unchanged:number}
+export interface ScanCheckpoint {
+  resumeLeaf?:(dir:ScanDirectory,anchoredPath:string,verifyFile:VerifyLeafFile)=>Promise<LeafWork|undefined>;
+  saveLeaf?:(dir:ScanDirectory,work:LeafWork)=>Promise<void>;
+  seenDirectory:(directory:ScanDirectory)=>Promise<void>;
+  directories:()=>AsyncIterable<ScanDirectory>;
+  reuse:(path:string,identity:VerifiedSourceIdentity,rootIdentity:string)=>Promise<boolean>;
+  rootIdentity?:(identity:string)=>void;
+  tick?:(progress:ScanProgress)=>Promise<void>;
+}
 export type VerifiedSourceObserver = (source:ObservedSource, identity:VerifiedSourceIdentity) => Promise<void>;
 export interface ReconcileReport { created: number; duplicates: number; missing: number; replaced: number }
 export interface ScanReport extends ReconcileReport { rootId: string; status: 'completed'; scanned: number; rejected: number; skipped?: number }
 export interface ScanIssue {relativePath:string;reason:'unsupported_audio'|'unsupported_wma'|'invalid_audio'|'metadata_limit'|'metadata_timeout'}
 /** Counts are observed work, not an estimate of the root's total size. */
-export interface ScanProgress { phase: 'scanning' | 'reconciling'; entriesSeen: number; audioProcessed: number; rejected: number; bytesHashed: number; metadataParseAttempts?:number; metadataMemoryHits?:number; metadataPersistentHits?:number; skipped?:number; reconciledSources?: number; totalSources?: number }
+export interface ScanProgress { phase: 'scanning' | 'reconciling'; entriesSeen: number; filesChecked?:number; audioProcessed: number; rejected: number; bytesHashed: number; metadataParseAttempts?:number; metadataMemoryHits?:number; metadataPersistentHits?:number; skipped?:number; reconciledSources?: number; totalSources?: number }
 export class ScanEntryLimitError extends Error { constructor() { super('Scan entry limit reached'); } }
 export class ScanInventoryLimitError extends Error { constructor() { super('Scan inventory storage limit reached'); } }
 export interface ScanLimits { maxEntries: number; maxDepth: number; maxFileDurationMs: number; maxInventoryBytes:number }
@@ -62,10 +74,10 @@ function fileAbortDeadline(timeoutMs:number,parent?:AbortSignal) {
 export class Scanner {
   private readonly roots: LibraryRoot[];
   private readonly limits: ScanLimits;
-  constructor(private readonly options: { roots: readonly LibraryRoot[]; verifyMount?: (root: NativeLibraryRoot) => Promise<MountIdentity | void>; mountGeneration?:MountGenerationProbe; metadataReader?: MetadataReader; collectAudiobookCredits?:true; previousMetadata?:MetadataCheckpoint; metadataCache?:{parserPolicy:string}; persistentMetadataCache?:{parserPolicy:string;timeoutMs?:number;cache:{get:(key:PersistentMetadataKey)=>Promise<Awaited<ReturnType<MetadataReader>>|undefined>;put:(key:PersistentMetadataKey,value:Awaited<ReturnType<MetadataReader>>)=>Promise<void>}}; publicationExclusion?:{rootId:string;paths:readonly string[]}; limits?: Partial<ScanLimits>; signal?:AbortSignal; onVerifiedSource?: VerifiedSourceObserver; onInventoryReady?:(validate:()=>Promise<void>)=>void; persistIssue?: (issue:ScanIssue)=>Promise<void>; reconcileStreamed?: (rootId:string, count:number) => Promise<ReconcileReport>; reconcile: (rootId: string, entries: ObservedSource[], onSource?: (processed:number) => void) => Promise<ReconcileReport> }) {
+  constructor(private readonly options: { roots: readonly LibraryRoot[]; verifyMount?: (root: NativeLibraryRoot) => Promise<MountIdentity | void>; mountGeneration?:MountGenerationProbe; metadataReader?: MetadataReader; collectAudiobookCredits?:true; previousMetadata?:MetadataCheckpoint; metadataCache?:{parserPolicy:string}; persistentMetadataCache?:{parserPolicy:string;timeoutMs?:number;cache:{get:(key:PersistentMetadataKey)=>Promise<Awaited<ReturnType<MetadataReader>>|undefined>;put:(key:PersistentMetadataKey,value:Awaited<ReturnType<MetadataReader>>)=>Promise<void>}}; publicationExclusion?:{rootId:string;paths:readonly string[]}; limits?: Partial<ScanLimits>; checkpoint?:ScanCheckpoint; signal?:AbortSignal; onVerifiedSource?: VerifiedSourceObserver; onInventoryReady?:(validate:()=>Promise<void>)=>void; persistIssue?: (issue:ScanIssue)=>Promise<void>; reconcileStreamed?: (rootId:string, count:number) => Promise<ReconcileReport>; reconcile: (rootId: string, entries: ObservedSource[], onSource?: (processed:number) => void) => Promise<ReconcileReport> }) {
     this.roots = options.roots.map(root => isNativeUnion(root)?({...root,branches:root.branches.map(branch=>({...branch}))}):({...root}));
     this.limits = { ...defaults, ...options.limits };
-    if(this.limits.maxInventoryBytes>inventoryPayloadCap)throw new Error('Invalid scan limit');
+    if(this.limits.maxInventoryBytes>inventoryPayloadCap&&!this.options.checkpoint)throw new Error('Invalid scan limit');
     for (const [key, value] of Object.entries(this.limits)) if (!Number.isSafeInteger(value) || value < (key === 'maxDepth' ? 0 : 1)) throw new Error('Invalid scan limit');
   }
   async scanRoot(rootId: string, onProgress?: (progress: ScanProgress) => void, onIssue?: (issue: ScanIssue) => void): Promise<ScanReport> {
@@ -97,12 +109,12 @@ export class Scanner {
     const withinMount = relative(resolve(root.mountPath), resolve(root.canonicalPath));
     if (withinMount === '..' || withinMount.startsWith('..' + sep) || isAbsolute(withinMount) || resolve(root.canonicalPath).split(/[\\/]/).some(part => excluded.has(part.toLowerCase()))) throw new Error('Unapproved library root');
     }else if(exclusions)throw new Error('Union roots cannot be publication targets');
-    let inspected = 0, rejected = 0, skipped = 0, bytesHashed = 0, audioProcessed = 0;
+    let inspected = 0, filesChecked=0, rejected = 0, skipped = 0, bytesHashed = 0, audioProcessed = 0;
     let metadataParseAttempts=0,metadataMemoryHits=0,metadataPersistentHits=0;
     let phase: ScanProgress['phase'] = 'scanning', reconciledSources = 0, totalSources = 0;
     const progress = () => {
       // An observer is optional diagnostics, not part of scan admission or reconciliation.
-      try { onProgress?.({ phase, entriesSeen: inspected, audioProcessed, rejected, skipped, bytesHashed, metadataParseAttempts, metadataMemoryHits, metadataPersistentHits, ...(phase==='reconciling'?{reconciledSources,totalSources}:{}) }); } catch { /* preserve scanning behavior */ }
+      try { onProgress?.({ phase, entriesSeen: inspected, filesChecked, audioProcessed, rejected, skipped, bytesHashed, metadataParseAttempts, metadataMemoryHits, metadataPersistentHits, ...(phase==='reconciling'?{reconciledSources,totalSources}:{}) }); } catch { /* preserve scanning behavior */ }
     };
     progress();
     const verify = async (handle?: FileHandle) => {
@@ -123,13 +135,37 @@ export class Scanner {
     if((this.options.reconcileStreamed||checkpoint)&&!this.options.onVerifiedSource)throw new Error('Missing verified source observer');
     let inventoryBytes=0;
     const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
-    const union=isNativeUnion(root)?await NativeUnionSource.open(root,{verifyMount:this.options.verifyMount,mountGeneration:this.options.mountGeneration}):undefined;
+    const checkpointStore=this.options.checkpoint;
+    let rootIdentity='';
+    let unchanged=0,eligible=0;
+    const leafState=():LeafWork=>({entries:inspected,files:filesChecked,audio:audioProcessed,eligible,rejected,skipped,unchanged});
+    const resumeLeaf=async(dir:ScanDirectory,anchoredPath:string,verifyFile:VerifyLeafFile)=>{
+      const work=await checkpointStore?.resumeLeaf?.(dir,anchoredPath,verifyFile);
+      if(!work)return false;
+      inspected+=work.entries;filesChecked+=work.files;audioProcessed+=work.audio;eligible+=work.eligible;rejected+=work.rejected;skipped+=work.skipped;unchanged+=work.unchanged;
+      if(inspected>this.limits.maxEntries)throw new ScanEntryLimitError();
+      progress();return true;
+    };
+    const saveLeaf=async(dir:ScanDirectory,before:LeafWork)=>{
+      const work=leafState();
+      for(const key of Object.keys(work) as (keyof LeafWork)[])work[key]-=before[key];
+      if(work.audio===work.eligible)await checkpointStore?.saveLeaf?.(dir,work);
+    };
+    const union=isNativeUnion(root)?await NativeUnionSource.open(root,{verifyMount:this.options.verifyMount,mountGeneration:this.options.mountGeneration,
+      ...(checkpointStore?{journal:checkpointStore,leafState,resumeLeaf,saveLeaf,onIdentity:(identity:string)=>{rootIdentity=identity;checkpointStore.rootIdentity?.(identity);}}:{})}):undefined;
     const rootHandle = isNativeUnion(root)?undefined:await open(root.canonicalPath, flags | (process.platform === 'linux' ? constants.O_DIRECTORY : 0));
     try {
       const rootStat = await rootHandle?.stat();
       if(rootHandle){await verify(rootHandle);if(!rootStat?.isDirectory())throw new Error('Invalid library root');}
+      if(rootHandle && !isNativeUnion(root) && checkpointStore){
+        const identity=await (this.options.verifyMount??verifyLinuxMount)(root);
+        const stat=await rootHandle.stat({bigint:true});
+        rootIdentity=JSON.stringify([root,identity?.mountId, String(stat.dev),String(stat.ino)]);
+        checkpointStore.rootIdentity?.(rootIdentity);
+      }
       const pathFor = (handle: FileHandle, fallback: string) => process.platform === 'linux' ? `/proc/self/fd/${handle.fd}` : fallback;
       const processFile=async(entry:{name:string},childPath:string,childParts:string[],rootDevice:number,verify:(handle?:FileHandle)=>Promise<void>)=>{
+            filesChecked++;progress();
             const extension = extname(entry.name).toLowerCase();
             if (!extensions.has(extension)) {
               rejected++; progress();
@@ -138,6 +174,7 @@ export class Scanner {
               }
               return;
             }
+            eligible++;
             await verify();
             const file = await open(childPath, flags);
             let abortDeadline:ReturnType<typeof fileAbortDeadline>|undefined;
@@ -152,6 +189,15 @@ export class Scanner {
               const deadline = Date.now() + this.limits.maxFileDurationMs;
               abortDeadline=fileAbortDeadline(this.limits.maxFileDurationMs,this.options.signal);
               const signal=abortDeadline.signal;
+              const pinnedIdentity=pinned?{device:String(pinned.dev),inode:String(pinned.ino),size:String(pinned.size),mtimeNs:String(pinned.mtimeNs),ctimeNs:String(pinned.ctimeNs)}:undefined;
+              if(checkpointStore&&pinnedIdentity&&pinned){
+                if(await checkpointStore.reuse(childParts.join('/'),pinnedIdentity,rootIdentity)){
+                  const named=await lstat(childPath,{bigint:true});
+                  if(!named.isFile()||named.dev!==pinned.dev||named.ino!==pinned.ino||named.size!==pinned.size||named.ctimeNs!==pinned.ctimeNs||named.mtimeNs!==pinned.mtimeNs)
+                    throw Error('Media changed during scan');
+                  await verify(file);checkAbort();audioProcessed++;unchanged++;progress();return;
+                }
+              }
               const hash = createHash('sha256');
               const content = readStream(file, before.size, signal);
               let bytesRead = 0, bytesReported = 0;
@@ -174,7 +220,6 @@ export class Scanner {
                   if(candidate!==undefined){const validator=new MetadataParseCache(persistent.parserPolicy);validator.put(contentHash,kind,candidate);cached=validator.get(contentHash,kind);if(!cached)persistentEnabled=false;}
                 }catch{persistentEnabled=false;}
               }
-              const pinnedIdentity=pinned?{device:String(pinned.dev),inode:String(pinned.ino),size:String(pinned.size),mtimeNs:String(pinned.mtimeNs),ctimeNs:String(pinned.ctimeNs)}:undefined;
               // Do not reuse old parser data for an open inode no longer at
               // the discovered path, even if its bytes are still readable.
               const verifyCheckpointPath=checkpoint&&pinned?async()=>{
@@ -264,6 +309,11 @@ export class Scanner {
       };
       const visit = async (directory: FileHandle, fallback: string, parts: string[], depth: number): Promise<void> => {
         await verify(directory);
+        const pinnedDir=checkpointStore?await directory.stat({bigint:true}):undefined;
+        const dir=pinnedDir?{branch:rootId,path:parts.join('/'),device:String(pinnedDir.dev),inode:String(pinnedDir.ino),ctimeNs:String(pinnedDir.ctimeNs),mtimeNs:String(pinnedDir.mtimeNs)}:undefined;
+        if(dir){if(await resumeLeaf(dir,pathFor(directory,fallback),(_path,handle)=>verify(handle)))return;await checkpointStore!.seenDirectory(dir);}
+        const beforeLeaf=leafState();
+        let leaf=true;
         const iterator = await opendir(pathFor(directory, fallback));
         for await (const entry of iterator) {
           checkAbort();
@@ -274,6 +324,7 @@ export class Scanner {
           const childPath = join(pathFor(directory, fallback), entry.name);
           const childParts = [...parts, entry.name];
           if (entry.isDirectory()) {
+            leaf=false;
             if (depth >= this.limits.maxDepth) throw new Error('Scan depth limit reached');
             await verify();
             const child = await open(childPath, flags | (process.platform === 'linux' ? constants.O_DIRECTORY : 0));
@@ -286,17 +337,33 @@ export class Scanner {
           } else if (entry.isFile()) {
             await processFile(entry,childPath,childParts,rootStat!.dev,verify);
           }
+          if(checkpointStore?.tick && inspected%100===0)await checkpointStore.tick({phase,entriesSeen:inspected,audioProcessed,rejected,skipped,bytesHashed});
           await setImmediate();
+        }
+        if(dir&&leaf){
+          const after=await directory.stat({bigint:true});
+          if(after.ctimeNs!==pinnedDir!.ctimeNs||after.mtimeNs!==pinnedDir!.mtimeNs)throw Error('Library directory changed during scan');
+          await saveLeaf(dir,beforeLeaf);
         }
       };
       if(union){
         for await(const entry of union.walk(()=>{checkAbort();inspected++;progress();if(inspected>this.limits.maxEntries)throw new ScanEntryLimitError();},this.limits.maxDepth,name=>excluded.has(name.toLowerCase()))){
           await processFile(entry,entry.path,entry.parts,entry.device,async(handle)=>{checkAbort();if(handle)await union.verifyFile(entry.parts,handle);else await union.validateRoots();checkAbort();});
+          if(checkpointStore?.tick && inspected%100===0)await checkpointStore.tick({phase,entriesSeen:inspected,audioProcessed,rejected,skipped,bytesHashed});
           await setImmediate();
         }
         await union.validateInventory();
       }else if(rootHandle&&!isNativeUnion(root)){await visit(rootHandle,root.canonicalPath,[],0);await verify(rootHandle);}
 
+      if(checkpointStore && rootHandle && !isNativeUnion(root)){
+        for await(const dir of checkpointStore.directories()){
+          checkAbort();
+          const path=join(root.canonicalPath,dir.path);
+          const named=await lstat(path,{bigint:true});
+          if(!named.isDirectory()||String(named.dev)!==dir.device||String(named.ino)!==dir.inode||String(named.ctimeNs)!==dir.ctimeNs||String(named.mtimeNs)!==dir.mtimeNs||await realpath(path)!==path)throw Error('Library directory changed during scan');
+        }
+        await verify(rootHandle);
+      }
       checkAbort();
       // An incomplete/failed scan never changes any catalog/source state.
       phase = 'reconciling';totalSources=audioProcessed;progress();
