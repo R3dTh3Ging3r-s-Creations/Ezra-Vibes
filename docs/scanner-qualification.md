@@ -1,4 +1,6 @@
-# Scanner qualification
+# Earlier scanner qualification
+
+These are historical results from development of the checkpoint scanner. For tests repeated on the 0.9.0 release candidate see [release qualification](qualification.md). The filesystem and database scale exercises measure different workloads.
 
 All media in this qualification was generated. Tests used isolated PostgreSQL 17 databases and read-only synthetic library mounts on x86-64 Linux. No production data or public endpoints were used.
 
