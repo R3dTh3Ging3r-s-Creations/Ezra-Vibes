@@ -1,0 +1,148 @@
+/* Keep navigation, library search and transport close to the listener on Vibes. */
+.guest-shell .music-home { overflow-wrap:anywhere }
+.guest-shell .music-welcome { min-height:0; padding-block:clamp(1.4rem,3vw,2.6rem); margin-bottom:1.5rem }
+.guest-shell .music-welcome h1 { font-size:clamp(2rem,4vw,3.65rem); margin:0; max-width:18ch; text-wrap:balance; line-height:1.08 }
+.guest-shell .music-welcome p { margin:.6rem 0; font-size:1rem; max-width:42ch }
+.guest-shell .music-hero-links a { text-decoration:none; font-size:.9rem }
+.guest-shell .music-hero-links a:last-child { background:#fff5e4; color:#11353a; border-color:#fff5e4; font-weight:650 }
+.guest-shell .catalog-browse { margin-top:0 }
+.guest-shell .catalog-browse > :is(h1,h2) { margin:0 0 .7rem; font-size:clamp(1.7rem,3vw,2.3rem) }
+.guest-shell .catalog-browse nav[aria-label="Library sections"] { display:flex; flex-wrap:wrap; margin:.7rem 0 1.25rem; gap:.2rem }
+.guest-shell .catalog-browse nav[aria-label="Library sections"] a { display:flex; padding:.55rem .85rem; min-height:44px; align-items:center; margin:0; font-weight:600 }
+.guest-shell .catalog-browse nav a[aria-current=page] { color:var(--on-accent); background:var(--accent) }
+.guest-shell .catalog-browse .catalog-track button { flex-shrink:0 }
+.guest-shell .saved-playlist-shelf > details > summary,
+.guest-shell .station-facts summary { display:list-item; padding-block:.65rem; color:var(--accent); cursor:pointer; font-weight:650 }
+.guest-shell .saved-playlist-shelf { border-bottom:1px solid var(--edge); padding-bottom:.6rem }
+.guest-shell .saved-playlist-shelf > p { margin:.35rem 0 }
+.guest-shell .music-home :is(.queue-actions,.result-jumps,.artist-station-action) { display:flex; flex-wrap:wrap; gap:.6rem; margin-block:.9rem; align-items:center }
+.guest-shell .music-home :is(.queue-actions,.artist-station-action) button { display:inline-flex; gap:.5rem; align-items:center; min-height:44px }
+.guest-shell .music-home :is(.queue-actions,.artist-station-action) svg { width:1.25rem; height:1.25rem }
+.guest-shell .queue-actions span { font-size:.9rem; color:var(--muted) }
+.guest-shell :is(.queue-actions button:nth-child(2),.refresh-catalog,.result-jumps button,.daily-artists header button,.saved-stations-secondary) { color:var(--ink); background:transparent; border:1px solid var(--edge) }
+.guest-shell :is(.queue-actions button:nth-child(2),.refresh-catalog,.result-jumps button,.daily-artists header button,.saved-stations-secondary):hover { background:var(--rail) }
+
+.station-hub > header,.station-builder > header,.daily-artists > header {
+  display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; justify-content:space-between; margin:0 0 1rem;
+}
+.station-hub h1 { font-size:clamp(2.25rem,4.5vw,3.8rem); margin:0 }
+.station-hub :is(h2,h3) { margin:0; font:500 clamp(1.5rem,2.5vw,2rem)/1.2 Georgia,serif }
+.station-hub button { min-height:44px; max-width:100%; overflow-wrap:anywhere }
+.station-hub .saved-stations { margin:1.2rem 0 1.6rem; border-block:1px solid var(--edge); padding-block:1rem }
+.station-hub .saved-stations li { border-color:var(--edge) }
+.station-hub .saved-stations li:last-child { border:0 }
+.station-hub .saved-stations li small { display:block; text-transform:capitalize; color:var(--muted) }
+.station-hub .saved-stations li div button:not(:first-child) { background:transparent; color:var(--ink); border:1px solid var(--edge) }
+.station-hub .saved-stations p { color:var(--muted); margin:.45rem 0 0; font-size:.93rem }
+.station-hub .saved-stations form :is(label,input,select) { min-width:0; width:100% }
+.music-home .resume-station { display:flex; gap:.9rem; padding:.75rem 1rem; border-radius:14px; align-items:center; margin:0 0 1.3rem; color:var(--ink); background:var(--surface); text-decoration:none }
+.resume-station :is(strong,small) { display:block; line-height:1.45 }
+.resume-station small { color:var(--muted) }
+.resume-station b { margin-inline-start:auto; font-size:.92rem; color:var(--accent); flex-shrink:0 }
+.resume-station:hover b { text-decoration:underline }
+.station-builder [role=group] { display:flex; flex-wrap:wrap; gap:.25rem; border-bottom:1px solid var(--edge) }
+.station-builder [role=group] button { padding:.6rem 1rem; border-radius:0; background:transparent; color:var(--muted); border:0; border-bottom:3px solid transparent }
+.station-builder [role=group] [aria-pressed=true] { font-weight:700; border-color:var(--accent); color:var(--accent) }
+.station-builder [role=group] button:hover { background:var(--surface) }
+.mood-sleeves { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem }
+.mood-sleeves button {
+  position:relative; isolation:isolate; overflow:hidden; display:flex; justify-content:space-between;
+  align-items:end; min-height:clamp(7rem,11vw,9rem); padding:clamp(.75rem,1.4vw,1.25rem);
+  font:500 clamp(1.25rem,2vw,1.8rem)/1.15 Georgia,serif; text-align:left; gap:.3rem;
+  background:var(--sleeve); color:#fffaee; border:0; border-radius:.85rem;
+}
+.mood-sleeves button:nth-child(1) { --sleeve:#16535a; --groove:#81d6c5 }
+.mood-sleeves button:nth-child(2) { --sleeve:#8d390d; --groove:#ffc88d }
+.mood-sleeves button:nth-child(3) { --sleeve:#3c4369; --groove:#b9b7ff }
+.mood-sleeves button:nth-child(4) { --sleeve:#803450; --groove:#ffabc6 }
+.mood-sleeves button:nth-child(5) { --sleeve:#375434; --groove:#c4df8d }
+.mood-sleeves button:nth-child(6) { --sleeve:#374f69; --groove:#90bde3 }
+.mood-sleeves button > svg:first-child {
+  position:absolute; z-index:-1; top:-15%; right:-12%; width:92%; fill:none; stroke:var(--groove);
+  stroke-width:1.6; overflow:visible; mask-image:linear-gradient(215deg,#000 15%,#0002 62%); transition:transform .28s ease-out;
+}
+.mood-sleeves button:hover:not(:disabled) { background:var(--sleeve) }
+@media (prefers-reduced-motion:no-preference) {
+  .mood-sleeves button:hover > svg:first-child { transform:translate(-6%,2%) }
+}
+.mood-sleeves .icon { width:1.15em; height:1.15em; flex:none; fill:currentColor }
+.station-hub .deep-cuts { background:transparent; border:0; color:var(--accent); text-decoration:underline; padding:.5rem 0; font-size:.9rem }
+.daily-artists { margin:1.6rem 0 }
+.daily-artists .catalog-artist-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem }
+.daily-artists button.catalog-artist-card { width:100%; color:var(--ink); background:transparent; border:0; padding:0; font-size:1rem }
+.daily-artists button.catalog-artist-card:hover { background:transparent; color:var(--accent) }
+.station-hub .catalog-picker { max-height:14rem; overflow-y:auto; padding:.3rem; overscroll-behavior:contain }
+.station-hub .catalog-picker button { color:var(--ink); background:var(--surface); border:1px solid var(--edge) }
+.station-hub .catalog-picker [aria-pressed=true] { background:var(--accent); color:var(--on-accent); outline-color:var(--accent) }
+.station-playlists { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:.5rem }
+.station-playlists .icon { width:1rem; vertical-align:middle }
+.guest-shell .station-player { max-width:60rem; margin:auto }
+.guest-shell .station-player > .song-console { padding:0; border:0; background:none }
+.guest-shell .station-player .song-console-sliders { border:0; background:none; padding:.45rem 0; grid-template-columns:2fr 1fr; gap:1.5rem; font-size:.9rem }
+.guest-shell .station-playback-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+.guest-shell .station-playback-actions button { min-height:44px }
+.guest-shell .station-playback-actions > :not(:first-child) > button { color:var(--ink); background:transparent; border:1px solid var(--edge) }
+.guest-shell .station-queue-panel { background:none; padding:0; border:0 }
+.guest-shell .station-player .station-queue-console:has(> div:only-child:empty) { display:none }
+.guest-shell .chapter-stepper,.guest-shell .chapter-bookmark,.guest-shell .chapter-bookmark form { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap }
+.guest-shell .chapter-bookmark { margin-top:.7rem }
+.guest-shell .chapter-bookmark form { align-items:end; min-width:0 }
+.guest-shell .chapter-bookmark form label { min-width:0 }
+.guest-shell .chapter-bookmark input { display:block; width:100% }
+.guest-shell .audiobook-player button { min-height:44px }
+.guest-shell .book-transport { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem }
+.guest-shell .book-transport .book-play { grid-column:2; grid-row:1; background:var(--accent); color:var(--on-accent); font-weight:700 }
+.guest-shell :is(.book-transport button:not(.book-play),.chapter-stepper button) { background:var(--rail); color:var(--ink); border:1px solid var(--edge) }
+.guest-shell .audiobook-player input[type=range] { accent-color:var(--accent) }
+.guest-shell #bookmarks { scroll-margin-top:1rem }
+
+@media(max-width:850px) {
+  .mood-sleeves,.daily-artists .catalog-artist-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem }
+}
+@media(max-width:700px) {
+  .guest-shell .music-welcome { padding-block:1.4rem; margin-bottom:1.2rem }
+  .guest-shell .music-welcome p { max-width:24ch }
+  .guest-shell .music-hero-links { gap:.45rem }
+  .guest-shell .music-hero-links a { padding:.45rem .6rem; font-size:.82rem }
+  .guest-shell .catalog-browse nav[aria-label="Library sections"] { justify-content:space-between; gap:0 }
+  .guest-shell .catalog-browse nav[aria-label="Library sections"] a { padding-inline:.28rem; font-size:.8rem }
+  .guest-shell .resume-station { padding:.65rem; gap:.65rem }
+  .guest-shell .resume-station b { max-width:4rem; font-size:.82rem }
+  .station-hub > header a { font-size:.85rem }
+  .station-hub .saved-stations { margin-block:1rem; padding:.75rem 0 }
+  .station-hub .saved-stations p { font-size:.86rem }
+  .station-builder [role=group] { width:100% }
+  .station-builder [role=group] button { flex:1; padding-inline:.65rem }
+  .mood-sleeves button { min-height:6.2rem; font-size:1.15rem; padding:.7rem }
+  .guest-shell .station-player .song-console-sliders { grid-template-columns:1fr; gap:.25rem }
+  .guest-shell .station-player .song-console-slider:last-child { display:none }
+  .guest-shell .station-player .station-reactions { justify-content:space-between }
+  .guest-shell .station-player .station-reactions-copy { flex-basis:100% }
+  .guest-shell .station-player .station-reactions-choices { flex:1 }
+  .guest-shell .station-player .station-reactions-choices button { flex:1; font-size:.85rem }
+  .guest-shell .now-playing { gap:.4rem; padding-inline:.55rem }
+  .guest-shell .now-playing .playing-title { min-width:3rem }
+  .guest-shell .now-playing .playing-title > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .guest-shell .now-playing .song-transport-rail button { display:flex; width:44px; padding:0 }
+  .guest-shell .song-transport-rail button span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .guest-shell .song-transport-rail button svg { width:1.2rem; height:1.2rem }
+  .guest-shell .song-transport-rail { gap:.2rem }
+  .guest-shell .audiobook-player { padding:.75rem }
+  .guest-shell :is(.chapter-stepper,.book-transport) button { min-width:0; padding:.35rem; font-size:.83rem; overflow-wrap:anywhere; line-height:1.3 }
+  .guest-shell .book-transport { grid-template-columns:1fr minmax(6.4rem,1.25fr) 1fr; gap:.3rem }
+  .guest-shell .book-transport button { padding:.35rem .1rem }
+  .guest-shell .chapter-stepper { display:grid; grid-template-columns:1fr 1fr }
+  .guest-shell .chapter-stepper span { grid-row:1; grid-column:span 2; text-align:center; font-weight:600 }
+}
+@media(max-width:360px) {
+  .guest-shell .now-playing:has(.song-transport-rail) > .artwork { display:none }
+  .mood-sleeves button { flex-direction:column-reverse; align-items:start }
+}
+.station-picker .catalog-picker .icon,.daily-artists .catalog-album-copy .icon { width:1rem; height:1rem; margin-right:.45rem; vertical-align:middle; fill:currentColor }
+.guest-shell .audiobook-detail-heading { padding:clamp(.75rem,2vw,1.25rem); min-height:0 }
+.guest-shell .audiobook-detail-heading h1 { font-size:clamp(1.4rem,3vw,2rem); margin:0; line-height:1.15 }
+.guest-shell .audiobook-detail-heading p { margin:.35rem 0; font-size:.98rem }
+.guest-shell .audiobook-detail-heading .book-info { padding-top:.3rem; margin:0 }
+.guest-shell .catalog-browse :is(h3,[data-catalog-page-item]) { scroll-margin-top:.75rem }
+.guest-shell .station-player .station-hero .artwork { width:100% }
+.station-hub .station-request { position:sticky; top:4.5rem; z-index:2; padding:.65rem .9rem; color:var(--ink); background:var(--surface); border:1px solid var(--edge); border-radius:.6rem }

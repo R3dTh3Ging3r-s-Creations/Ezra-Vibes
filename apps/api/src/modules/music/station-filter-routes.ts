@@ -63,7 +63,7 @@ export function registerStationFilterRoutes(app:FastifyInstance,filters?:Station
    reply.header('Cache-Control','private, no-store');
    const member=await app.authorization.requireMember(request);
    if(!requireExpectedMusicProfile(request,reply,member.profileId))return reply;
-   if(request.headers['x-ezra-station-contract']!=='4')return reply.code(409).send({error:'Refresh Ezra Audio to use rule stations.',code:'UPGRADE_REQUIRED'});
+   if(request.headers['x-ezra-station-contract']!=='4')return reply.code(409).send({error:'Refresh Ezra Vibes to use rule stations.',code:'UPGRADE_REQUIRED'});
    if(Object.keys(request.query as object).length)throw new MusicError(400,'Invalid station filter input');
    if(!filters)throw unavailable();
   });

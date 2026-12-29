@@ -7,7 +7,7 @@ export function AdminLayout() {
   const {memberAccess}=usePlayback(),managed=managedAdminMode(memberAccess?.session),{pathname}=useLocation();
   return <section className="admin-shell">
     <h1>Admin</h1>
-    <p>{managed?'Choose an administration section to see what is available on this server.':'Manage Ezra Audio and member profiles.'}</p>
+    <p>{managed?'Choose an administration section to see what is available on this server.':'Manage Ezra Vibes and member profiles.'}</p>
     <nav aria-label="Administration">
       <NavLink to="/admin" end>Upload review</NavLink>
       <NavLink to="/admin/resumable-uploads">Resumable uploads</NavLink>

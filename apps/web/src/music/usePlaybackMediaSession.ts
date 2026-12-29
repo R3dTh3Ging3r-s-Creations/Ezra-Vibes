@@ -39,8 +39,9 @@ export function usePlaybackMediaSession(controls: Controls | null) {
   const active=latest.current;
   const expected=active?.artwork?JSON.stringify([active.artwork.profileId,active.artwork.kind,active.artwork.id]):undefined;
   const lease=artLease.current;
+  const art:MediaImage={src:new URL('/images/vibes-512.png',location.origin).href,type:'image/png',sizes:'512x512'};
   const images=lease&&lease.key===expected&&lease.generation===captureMemberRequestGeneration()
-    ?[{src:lease.src,type:lease.type}]:[];
+    ?[{src:lease.src,type:lease.type},art]:[art];
   try{navigator.mediaSession.metadata=active?new MediaMetadata({title:active.title,artist:active.artist,album:active.album,artwork:images}):null;}catch{/* Optional metadata. */}
  };
  useLayoutEffect(()=>{draw.current();return()=>{try{if('mediaSession' in navigator)navigator.mediaSession.metadata=null;}catch{/* Optional metadata. */}};},[key,title,artist,album,artKey]);

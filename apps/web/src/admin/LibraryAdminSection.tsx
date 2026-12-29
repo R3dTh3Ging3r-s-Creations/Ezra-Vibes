@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { canAdminOperation, type Principal } from '../app/local-account-api';
+import ScanLibrary from './ScanLibrary';
 import { ManagedLibraryStatus } from './ManagedLibraryStatus';
 import { ProfileAudiobookReviewQueue } from './AudiobookReviewQueue';
 import { ProfileUploadReviewQueue } from './UploadReviewQueue';
@@ -74,6 +75,14 @@ function Resumable({ user }: { user: Principal }) {
     </section>
   );
 }
+function SavedHistory({ user }: { user: Principal }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Earlier operator scans</summary>
+    {open && <ManagedLibraryStatus profileId={user.profileId} supported local />}
+  </details>;
+}
+
 export default function LibraryAdminSection({
   user,
   section,
@@ -98,6 +107,11 @@ export default function LibraryAdminSection({
         <Resumable user={user} />
       ) : section === 'audiobook-reviews' ? (
         <ProfileAudiobookReviewQueue profileId={user.profileId} user={user} />
+      ) : canAdminOperation(user, 'library.scan') ? (
+        <>
+          <ScanLibrary user={user} />
+          {canAdminOperation(user, 'library.history') && <SavedHistory user={user} />}
+        </>
       ) : (
         <ManagedLibraryStatus profileId={user.profileId} supported local />
       )}

@@ -178,7 +178,7 @@ main.entry-panel {
   padding: clamp(1.6rem, 4vw, 3.4rem);
   border-radius: 1.1rem 0 0 1.1rem;
   background: linear-gradient(0deg, #071e24 0%, #071e24e6 18%, #071e2440 64%, transparent 100%),
-    repeating-radial-gradient(ellipse at 78% 20%, #33716c 0 3px, #27565a 4px 8px, #163e42 9px 25px);
+    url('./listening-room-entry.webp') 61% center / cover, #102f33;
   color: #fff5e4;
 }
 .entry-room h1 { margin: 0; max-width: 8ch; font-size: clamp(3.2rem, 5.7vw, 5rem); line-height: .98; }
@@ -247,7 +247,7 @@ main.entry-panel {
     padding: 1.25rem;
     border-radius: 1.1rem 1.1rem 0 0;
     background-position: center, 61% 52%;
-    background-image: linear-gradient(90deg, #071e24f5, #071e24d9 40%, #071e2440), repeating-radial-gradient(ellipse at 82% 28%, #33716c 0 3px, #265458 4px 8px, #163e42 9px 25px);
+    background-image: linear-gradient(90deg, #071e24f5, #071e24d9 40%, #071e2440), url('./listening-room-entry.webp');
   }
   .entry-room h1 { max-width: none; font-size: clamp(2.3rem, 9vw, 3rem); }
   .entry-room p { margin-top: .5rem; max-width: 25ch; font-size: .95rem; }

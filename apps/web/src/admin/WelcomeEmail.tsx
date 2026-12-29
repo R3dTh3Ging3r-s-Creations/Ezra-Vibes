@@ -2,13 +2,13 @@ import { useRef, useState, type FormEvent } from 'react';
 import { PasswordField } from '../app/PasswordField';
 import { accountRequest, AccountError } from '../app/local-account-api';
 
-export async function sendWelcomeEmail(id: string, revision: number, password: string) {
+export async function sendWelcomeEmail(id: string, revision: number) {
   const key = 'vibes-welcome-operation:' + id + ':' + revision;
   const operationId = sessionStorage.getItem(key) || crypto.randomUUID();
   sessionStorage.setItem(key, operationId);
   try {
     const result = await accountRequest<{sent: boolean}>('/api/admin/accounts/' + id + '/welcome-email', 'POST', {
-      revision, password, operationId,
+      revision, operationId,
     });
     if (!result.sent) throw Error('Could not confirm delivery.');
     sessionStorage.removeItem(key);
@@ -44,7 +44,7 @@ export function WelcomeEmail({ account, disabled, reload }: {
         setMessage('Password confirmed. You can now send the email.');
         return;
       }
-      await sendWelcomeEmail(account.id, account.revision, String(new FormData(form).get('listenerPassword') ?? ''));
+      await sendWelcomeEmail(account.id, account.revision);
       setOpen(false);
       setMessage('Welcome email sent to ' + account.email + '.');
     } catch (e) {
@@ -63,11 +63,10 @@ export function WelcomeEmail({ account, disabled, reload }: {
   return <section className="owner-welcome-email" aria-labelledby="welcome-heading">
     <h2 id="welcome-heading">Welcome email</h2>
     {open ? <form className="owner-form" onSubmit={send}>
-      <p>The welcome message will include their username and password. Send it to <strong>{account.email}</strong>?</p>
+      <p>The welcome message will include their username and sign-in link. Share the starting password separately. Send it to <strong>{account.email}</strong>?</p>
       {confirmPassword
         ? <PasswordField key="owner" label="Your current password" name="current"/>
-        : <div><PasswordField key="listener" label="Listener’s current password" name="listenerPassword" autocomplete="off"/>
-            <small>If you don’t know their password, use Set new password first.</small></div>}
+        : null}
       <div className="owner-actions">
         <button className="owner-primary" disabled={busy || disabled}>{confirmPassword ? 'Confirm password' : busy ? 'Sending…' : 'Confirm send'}</button>
         <button type="button" disabled={busy} onClick={()=>{setOpen(false);setConfirmPassword(false);setMessage('');setError('');}}>Cancel</button>

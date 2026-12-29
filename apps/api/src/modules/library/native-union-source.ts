@@ -2,11 +2,12 @@ import {constants,type BigIntStats} from 'node:fs';
 import {lstat,open,opendir,readFile,realpath,type FileHandle} from 'node:fs/promises';
 import {join} from 'node:path';
 import {verifyLinuxMount,type MountIdentity} from './mount-verifier.js';
-import {isNativeUnion,nativeLibraryRoots,validLibraryRoot,libraryPathExcluded,type NativeLibraryRoot,type NativeUnionRoot} from './root-config.js';
+import {type LibraryRoot,nativeLibraryRoots,validLibraryRoot,libraryPathExcluded,type NativeLibraryRoot,type NativeUnionRoot} from './root-config.js';
 import {readMountGeneration,type MountGenerationProbe} from '../uploads/mount-generation.js';
 
 export type NativeVerifier=(root:NativeLibraryRoot)=>Promise<MountIdentity|void>;
-export type UnionSourceOptions={verifyMount?:NativeVerifier;mountGeneration?:MountGenerationProbe;onIdentity?:(token:string)=>void};
+import type {ScanCheckpoint,ScanDirectory,LeafWork,VerifyLeafFile} from './scanner.js';
+export type UnionSourceOptions={verifyMount?:NativeVerifier;mountGeneration?:MountGenerationProbe;onIdentity?:(token:string)=>void;journal?:Pick<ScanCheckpoint,'seenDirectory'|'directories'>;resumeLeaf?:(dir:ScanDirectory,anchoredPath:string,verifyFile:VerifyLeafFile)=>Promise<boolean>;leafState?:()=>LeafWork;saveLeaf?:(dir:ScanDirectory,before:LeafWork)=>Promise<void>};
 type Branch={root:NativeLibraryRoot;handle:FileHandle;stat:BigIntStats;mountId:string;generation:string};
 type Directory={branch:Branch;handle:FileHandle;parts:string[];stat:BigIntStats};
 const flags=constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK;
@@ -19,16 +20,16 @@ export function safeUnionParts(path:string):string[]{
  if(!path||libraryPathExcluded(path)||path.includes('\\')||path.includes('\0')||parts.some(part=>!part||part==='.'||part==='..'||part.includes(':')))throw Error('Invalid media source');
  return parts;
 }
-/** One operation owns both native roots. UUID checks are the existing native
+/** One operation owns the configured native roots. UUID checks are the existing native
  * verifier; the unique generation probe is the existing privileged helper.
  * No descriptor or generation authority is cached across operations. */
 export class NativeUnionSource{
  private readonly branches:Branch[]=[];
  private closed=false;
  private readonly directories:{branch:Branch;parts:string[];stat:BigIntStats}[]=[];
- private constructor(private readonly root:NativeUnionRoot,private readonly options:UnionSourceOptions){}
- static async open(root:NativeUnionRoot,options:UnionSourceOptions={}):Promise<NativeUnionSource>{
-  if(process.platform!=='linux'||!isNativeUnion(root)||!validLibraryRoot(root,{maxUnionBranches:4}))throw Error('Invalid native union root');
+ private constructor(private readonly root:LibraryRoot,private readonly options:UnionSourceOptions){}
+ static async open(root:LibraryRoot,options:UnionSourceOptions={}):Promise<NativeUnionSource>{
+  if(process.platform!=='linux'||!validLibraryRoot(root,{maxUnionBranches:4}))throw Error('Invalid native union root');
   const source=new NativeUnionSource(root,options);
   try{
    for(const native of nativeLibraryRoots(root)){
@@ -62,7 +63,7 @@ export class NativeUnionSource{
   if(!(await handle.stat()).isDirectory()||await this.probe(handle)!==branch.generation)throw changed();
  }
  async validateRoots():Promise<void>{
-  if(this.closed||this.branches.length!==this.root.branches.length)throw changed();
+  if(this.closed||this.branches.length!==nativeLibraryRoots(this.root).length)throw changed();
   for(const branch of this.branches){
    if((await this.mount(branch.root)).mountId!==branch.mountId)throw changed();
    await this.directory(branch,branch.handle);
@@ -115,6 +116,49 @@ export class NativeUnionSource{
   * Each recursive level holds at most one directory per native branch. */
  async *walk(onEntry:()=>void,maxDepth:number,excluded:(name:string)=>boolean):AsyncGenerator<{name:string;parts:string[];path:string;device:number}>{
   const walk=async function*(source:NativeUnionSource,dirs:Directory[],depth:number):AsyncGenerator<{name:string;parts:string[];path:string;device:number}>{
+   if(source.options.journal){
+    // Process the first branch containing each merged directory. Peer lookups
+    // replace the root-sized name map when a single directory is very wide.
+    for(const [index,dir] of dirs.entries()){
+     await source.directory(dir.branch,dir.handle);
+     const snapshot={branch:dir.branch.root.id,path:dir.parts.join('/'),device:String(dir.stat.dev),inode:String(dir.stat.ino),ctimeNs:String(dir.stat.ctimeNs),mtimeNs:String(dir.stat.mtimeNs)};
+     if(dirs.length===1&&await source.options.resumeLeaf?.(snapshot,fdPath(dir.handle),(path,handle)=>source.verifyFile(path.split('/'),handle)))continue;
+     await source.options.journal.seenDirectory(snapshot);
+     const before=source.options.leafState?.();let leaf=true;
+     for await(const entry of await opendir(fdPath(dir.handle))){
+      if(entry.isSymbolicLink()||!entry.isDirectory()&&!entry.isFile())throw Error('Unsafe native union entry');
+      const peers:Directory[]=[];
+      let previouslyVisited=false;
+      for(const [otherIndex,other] of dirs.entries()){
+       if(otherIndex===index){peers.push(dir);continue;}
+       const stat=await lstat(join(fdPath(other.handle),entry.name)).catch((error:NodeJS.ErrnoException)=>{if(error.code==='ENOENT')return undefined;throw error;});
+       if(!stat)continue;
+       if(!stat.isDirectory()||!entry.isDirectory())throw Error('Native union path collision');
+       if(otherIndex<index){previouslyVisited=true;break;}
+       peers.push(other);
+      }
+      if(previouslyVisited)continue;
+      onEntry();
+      if(excluded(entry.name))continue;
+      const parts=[...dir.parts,entry.name];
+      if(entry.isFile()){yield {name:entry.name,parts,path:join(fdPath(dir.handle),entry.name),device:Number(dir.branch.stat.dev)};continue;}
+      leaf=false;
+      if(depth>=maxDepth)throw Error('Scan depth limit reached');
+      const children:Directory[]=[];
+      try{
+       for(const peer of peers){
+        const handle=await open(join(fdPath(peer.handle),entry.name),flags|constants.O_DIRECTORY);
+        try{await source.directory(peer.branch,handle);children.push({branch:peer.branch,handle,parts,stat:await handle.stat({bigint:true})});}
+        catch(error){await handle.close();throw error;}
+       }
+       yield* walk(source,children,depth+1);
+      }finally{await closeAll(children.map(child=>child.handle));}
+     }
+     if(!same(dir.stat,await dir.handle.stat({bigint:true})))throw changed();
+     if(leaf&&before&&dirs.length===1)await source.options.saveLeaf?.(snapshot,before);
+    }
+    return;
+   }
    const entries=new Map<string,{directory:boolean;parents:Directory[]}>();
    for(const dir of dirs){
     await source.directory(dir.branch,dir.handle);
@@ -155,6 +199,17 @@ export class NativeUnionSource{
   * renamed/replaced ancestors before any catalog reconciliation. */
  async validateInventory():Promise<void>{
   await this.validateRoots();
+  if(this.options.journal){
+   for await(const dir of this.options.journal.directories()){
+    const branch=this.branches.find(branch=>branch.root.id===dir.branch);
+    if(!branch)throw changed();
+    if(!dir.path)continue;
+    const handle=await this.openPath(branch,dir.path.split('/'),true);
+    if(!handle)throw changed();
+    try{const stat=await handle.stat({bigint:true});if(String(stat.ino)!==dir.inode||String(stat.dev)!==dir.device||String(stat.ctimeNs)!==dir.ctimeNs||String(stat.mtimeNs)!==dir.mtimeNs)throw changed();}
+    finally{await handle.close();}
+   }
+  }
   for(const entry of this.directories){
    if(entry.parts.length===0)continue;
    const handle=await this.openPath(entry.branch,entry.parts,true);

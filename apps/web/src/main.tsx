@@ -5,6 +5,7 @@ import { App } from './app/App';
 import { installUpdateRecovery } from './app/update-recovery';
 import './app/update-recovery.css';
 import './styles.css';
+import './music/listening.css';
 
 installUpdateRecovery();
 createRoot(document.getElementById('root')!).render(

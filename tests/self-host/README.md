@@ -21,3 +21,7 @@ The browser accepts the local test certificate for this run. It signs in as the 
 ## Verify a separate restore
 
 Before running the primary browser test, set `VIBES_TEST_RECEIPT` to a new filename in a private directory outside the checkout. A successful run writes the synthetic listener credentials, book ID, chapter and saved offset there, with mode 0600. Back up the test installation and follow the restore guide into a separate Compose project and port. Point `VIBES_TEST_ORIGIN` at the isolated restored instance, leave `VIBES_TEST_RECEIPT` pointing to that file, and run `node tests/self-host/restored-listener.mjs`. The check signs in in a new browser, compares saved progress to the original receipt, and plays the restored book from that position. Delete the private receipt when testing is complete.
+
+### Large audiobook folders
+
+Use a fresh disposable `vibes-qa-*` project, an owner and an empty generated audiobook root. Start the database and scanner. As the test operator, run `umask 022` so the scanner can read the generated media, then run `python3 tests/self-host/scan-book-moves.py` with `VIBES_TEST_FIXTURE` set. This test stops the disposable worker, checks that the original two chapters remain visible, resumes a 1,001-file scan, checks two live links to 999 files, removes only the extra test links and repeats the scan. The saved position, bookmark, chapter IDs and review counts must agree on both passes. The test requires FFmpeg and a filesystem with hard links.

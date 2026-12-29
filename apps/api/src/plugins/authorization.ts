@@ -25,12 +25,10 @@ export function registerAuthentication(app: FastifyInstance, options?: Authentic
   const authorization = new Authorization(options);
   app.decorate('authorization', authorization);
   app.setErrorHandler((error, _request, reply) => {
-    if (error instanceof AuthError || error instanceof AppGrantDenied) {
-      reply.header('Cache-Control', 'private, no-store').code(error.statusCode).send({ error: error.message });
-      return;
-    }
-    // Neither provider claims, signed credentials nor database errors reach logs/bodies.
-    reply.code(500).send({ error: 'Request unavailable' });
+    const unavailable = typeof error === 'object' && error !== null && 'statusCode' in error && error.statusCode === 503;
+    const status = unavailable ? 503 : error instanceof AuthError ? 401 : error instanceof AppGrantDenied ? 403 : 500;
+    const message = status === 401 ? 'Sign in to Vibes.' : status === 403 ? 'Access denied.' : 'Request unavailable.';
+    return reply.header('Cache-Control', 'private, no-store').code(status).send({error:message});
   });
   app.get('/api/session', async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store');

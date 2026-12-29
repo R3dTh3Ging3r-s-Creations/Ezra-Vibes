@@ -17,6 +17,8 @@ import { PasswordField } from './PasswordField';
 import { AccountDetails } from './AccountDetails';
 import './local-accounts.css';
 
+const passwordChangedNotice = 'vibes-password-changed';
+
 function Entry({
   revision,
   problem,
@@ -30,7 +32,9 @@ function Entry({
     [busy, setBusy] = useState(false);
   const message = useRef<HTMLParagraphElement>(null);
   const loginForm = useRef<HTMLFormElement>(null);
+  const [passwordChanged] = useState(() => sessionStorage.getItem(passwordChangedNotice) === 'yes');
   useLayoutEffect(() => {
+    if (passwordChanged) sessionStorage.removeItem(passwordChangedNotice);
     try {
       document.documentElement.dataset.appearance = localStorage.getItem('music-appearance') || 'system';
     } catch { /* Use the system appearance when browser storage is unavailable. */ }
@@ -101,6 +105,7 @@ function Entry({
           ) : (
             <>
               <form ref={loginForm} onSubmit={submit}>
+                {passwordChanged && <p role="status">Password changed. Sign in again with your new password on each device.</p>}
                 <label>
                   Username
                   <input
@@ -382,31 +387,44 @@ export function AccountBoundary({ children }: { children: (p: Principal) => Reac
   return <div key={[principal.contextTag, principal.profileId, principal.contextRevision].join('/')}>{children(principal)}</div>;
 }
 export function AccountMenu({ user }: { user: Principal }) {
-  const [password, setPassword] = useState(''),
-    [current, setCurrent] = useState(''),
-    [error, setError] = useState(''),
+  const [error, setError] = useState(''),
     [forget, setForget] = useState(false),
     [changing, setChanging] = useState(false);
-  async function change(e: FormEvent) {
+  async function change(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (changing) return;
+    // Autofill can replace the visible values without notifying React.
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const password = data.get('password');
+    if (password !== data.get('confirmPassword')) {
+      setError('The new passwords do not match. Check both entries and try again.');
+      const confirmation = form.elements.namedItem('confirmPassword');
+      if (confirmation instanceof HTMLInputElement) confirmation.focus();
+      return;
+    }
+    setError('');
     setChanging(true);
     try {
       await accountRequest('/api/auth/change-password', 'POST', {
-        currentPassword: current,
+        currentPassword: data.get('currentPassword'),
         password,
         operationId: crypto.randomUUID(),
       });
-      quietPlayers();
-      localStorage.setItem('vibes-account-change', crypto.randomUUID());
-      location.replace('/login');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Try again.');
-    } finally {
-      setPassword('');
-      setCurrent('');
+      setError(e instanceof AccountError && e.status < 500
+        ? e.message
+        : 'Could not confirm the change. Try signing in with your new password before trying again.');
       setChanging(false);
+      return;
+    } finally {
+      form.reset();
     }
+    quietPlayers();
+    // The server has already ended all sessions, even if browser storage fails.
+    try { sessionStorage.setItem(passwordChangedNotice, 'yes'); } catch {}
+    try { localStorage.setItem('vibes-account-change', crypto.randomUUID()); } catch {}
+    location.replace('/login');
   }
   return (
     <section className="vibes-card">
@@ -430,16 +448,20 @@ export function AccountMenu({ user }: { user: Principal }) {
         <AccountDetails/>
         <details>
           <summary>Change password</summary>
-          <form onSubmit={(e) => void change(e)}>
-            <PasswordField label="Current password" value={current} set={setCurrent} />
-            <PasswordField creating label="New password" value={password} set={setPassword} />
-            <button disabled={changing}>Change password</button>
+          <form onSubmit={change}>
+            <PasswordField label="Current password" name="currentPassword" />
+            <small>Use 15–128 characters. Changing your password signs you out on all devices.</small>
+            <PasswordField creating label="New password" name="password" />
+            <PasswordField creating label="Confirm new password" name="confirmPassword" />
+            {error && <p role="alert">{error}</p>}
+            <button className="vibes-primary" disabled={changing}>
+              {changing ? 'Changing password…' : 'Change password'}
+            </button>
           </form>
         </details>
         </>
       )}
       <button onClick={() => void signOut('logout', user)}>Sign out</button>
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

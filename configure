@@ -79,6 +79,8 @@ for filename, role in [('database-url','vibes_media'),('auth-db-url','vibes_web_
 available = [name for name in credentials if (state/name).is_file()]
 if available and len(available) != len(credentials):
     parser.error('Incomplete credentials in .vibes. Restore the complete private configuration before continuing.')
+# Existing installations have all the original files but no grouping role.
+credentials['admin-db-url'] = lambda: f'postgresql://vibes_grouping:{secrets.token_hex(32)}@db:5432/vibes'.encode()
 for name, make in credentials.items():
     if not (state/name).exists():
         write(state/name,make(),0o440,10001,False)

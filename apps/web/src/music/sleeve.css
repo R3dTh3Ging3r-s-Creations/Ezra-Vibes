@@ -1,0 +1,6 @@
+svg.record-print.record-print { display:block; width:100%; height:100%; max-width:none; max-height:none; fill:none; stroke:none; opacity:1; flex-shrink:0; }
+.catalog-artist-placeholder .catalog-album-placeholder { width:100%; height:100%; border:0; border-radius:50%; }
+.catalog-artist-placeholder .catalog-album-placeholder img { position:static; }
+.guest-shell .artwork.printed-sleeve { padding:0; overflow:hidden; position:relative; }
+.guest-shell .printed-sleeve img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.guest-shell .printed-sleeve svg+img { opacity:0; }

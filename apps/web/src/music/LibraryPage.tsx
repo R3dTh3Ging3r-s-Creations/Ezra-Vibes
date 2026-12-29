@@ -1,7 +1,9 @@
+import {Discovery} from './Discovery';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { profileMusicRequest, type PlaylistSummary, type TrackSummary } from './music-api';
 import {usePlayback} from './PlaybackProvider';
+import { StationHub, ContinueStation } from './StationHub';
 import { StationStart } from './StationStart';
 import {SavedStations} from "./SavedStations";
 import {SavedPlaylistShelf} from './SavedPlaylistShelf';
@@ -50,7 +52,7 @@ export function LibraryPage({ onPlayTrack }: { onPlayTrack?: (track: TrackSummar
    </form>
   </>;
   const retryPlaylists=()=>setRevision(value=>value+1);
-  const owned = <section aria-label="Your playlists"><h3>Your playlists</h3><p>{import.meta.env.MODE === 'guest' ? 'Saved in this browser’s guest profile.' : 'Private to your Members account.'}</p>
+  const owned = <section aria-label="Your playlists"><h3>Your playlists</h3><p>{import.meta.env.MODE === 'guest' ? 'Private to your listening profile.' : 'Private to your Members account.'}</p>
     {loadError && <p role="alert">{loadError} <button type="button" onClick={retryPlaylists}>Retry playlists</button></p>}
     {createForm}
     {loading && <p role="status">Loading playlists…</p>}<ul className="catalog-cards">{playlists.map(playlist => <li key={playlist.id}><Link to={`/music/playlists/${playlist.id}`}>{playlist.name}</Link><small>Private playlist</small></li>)}</ul>
@@ -58,13 +60,17 @@ export function LibraryPage({ onPlayTrack }: { onPlayTrack?: (track: TrackSummar
   </section>;
   const stationControls=<>{stationError&&<p role="alert">{stationError}</p>}
     <StationStart playlists={playlists} loading={loading} onError={setStationError} /></>;
-  const homePlaylists=home&&profileId?<SavedPlaylistShelf items={playlists} loading={loading} error={loadError}
-    onRetry={retryPlaylists}>{createForm}</SavedPlaylistShelf>:null;
-  return <section className="music-home"><header className="music-welcome"><h1>Good music for real life.</h1><p>Your shared collection. Your own listening space.</p><div className="music-hero-links"><Link to="/music/history">Your listening history</Link>{import.meta.env.MODE !== 'guest' && <Link to="/music/discovery">Discover more</Link>}</div></header>
-    {(!stationView || import.meta.env.MODE === 'guest') && stationControls}
+  const hosted = import.meta.env.MODE === 'guest';
+  const homePlaylists=home&&profileId?<><SavedPlaylistShelf items={playlists} loading={loading} error={loadError}
+    onRetry={retryPlaylists}>{createForm}</SavedPlaylistShelf>{hosted && <Discovery key={profileId} profileId={profileId}/>}</>:null;
+  if (hosted && stationView) return <StationHub key={profileId} profileId={profileId} playlists={playlists}
+    loading={loading} playlistError={loadError} retry={retryPlaylists} />;
+  return <section className="music-home">{(!hosted || home) && <header className="music-welcome"><h1>Good music for real life.</h1><p>Your shared collection. Your own listening space.</p><div className="music-hero-links"><Link to="/music/history">Your listening history</Link>{import.meta.env.MODE !== 'guest' && <Link to="/music/discovery">Discover more</Link>}{hosted && <Link to="/music?view=stations">Explore stations</Link>}</div></header>}
+    {!hosted && !stationView && stationControls}
+    {hosted && home && <ContinueStation key={profileId} profileId={profileId} />}
     <div role="status">{notice}</div>
     <CatalogBrowse playlists={owned} homePlaylists={homePlaylists} stations={stationView?<SavedStations profileId={profileId} contract={session?.savedStations}/>:undefined} onPlay={onPlayTrack} onAdd={value => { ++dialogGeneration.current; returnFocus.current = document.activeElement as HTMLElement; setSelected(playlists[0]?.id || ''); setAddError(''); setTrack(value); }} />
-    {!home && !stationView && params.get('view') !== 'playlists' && owned}
+    {!hosted && !home && !stationView && params.get('view') !== 'playlists' && owned}
     <dialog ref={dialog} aria-labelledby="add-track-title" onCancel={close}><h2 id="add-track-title">Add {track?.title} to playlist</h2><p>Your private playlists</p>
       {loading && <p role="status">Loading your playlists…</p>}
       <form onSubmit={event => void add(event)}><label>Choose your playlist<select value={selectedPlaylistId} disabled={loading || busy} onChange={event => setSelected(event.target.value)}>{!playlists.length && <option value="">{loading ? 'Loading playlists…' : 'Create a playlist first'}</option>}{playlists.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>

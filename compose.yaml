@@ -33,6 +33,12 @@ x-library-mounts:
     target: /etc/ezra-vibes/database-url
     read_only: true
     bind: {create_host_path: false}
+  grouping-dsn: &grouping-dsn
+    type: bind
+    source: ./.vibes/admin-db-url
+    target: /etc/ezra-vibes/admin-db-url
+    read_only: true
+    bind: {create_host_path: false}
   auth-dsn: &auth-dsn
     type: bind
     source: ./.vibes/auth-db-url
@@ -84,19 +90,23 @@ services:
     volumes:
       - *media-dsn
       - *auth-dsn
+      - *grouping-dsn
+      - reviews:/queue
       - *postgres-secret
       - *scan-dsn
     tmpfs: [/tmp]
 
-  scanner:
-    profiles: [tools]
+  scan-worker: &scan-worker
+    restart: unless-stopped
     build: {<<: *source-build, target: runtime}
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    entrypoint: [node, /opt/ezra-vibes/self-host/operator.mjs, scan]
+    entrypoint: [node, /opt/ezra-vibes/self-host/scan-worker.mjs]
     environment:
+      VIBES_SCAN_MAX_INVENTORY_MIB: ${VIBES_SCAN_MAX_INVENTORY_MIB:-4096}
+      VIBES_SCAN_MAX_ENTRIES: ${VIBES_SCAN_MAX_ENTRIES:-250000}
       MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
     depends_on:
       db: {condition: service_healthy}
@@ -108,6 +118,12 @@ services:
       - *attestation
       - *scan-dsn
     tmpfs: [/tmp]
+
+  scanner:
+    <<: *scan-worker
+    profiles: [tools]
+    restart: "no"
+    command: [once]
 
   runtime:
     build: {<<: *source-build, target: runtime}
@@ -120,8 +136,9 @@ services:
     environment:
       VIBES_PUBLIC_ORIGIN: ${VIBES_PUBLIC_ORIGIN:?Run ./configure first}
       MEDIA_MOUNT_ATTESTATION_FILE: /etc/ezra-vibes/mount-attestation.json
-      VIBES_ADMIN_SECTIONS: accounts,account-activity
-      VIBES_ADMIN_OPERATIONS: accounts.create,accounts.reset,accounts.disable,accounts.enable,accounts.delete,accounts.guest-access
+      VIBES_IDENTIFICATION_DB: /queue/state.db
+      VIBES_ADMIN_SECTIONS: accounts,account-activity,library,identification,book-review,audiobook-reviews
+      VIBES_ADMIN_OPERATIONS: accounts.create,accounts.reset,accounts.disable,accounts.enable,accounts.delete,accounts.guest-access,library.scan,metadata.decide,grouping.preview,grouping.assign
     volumes:
       - *music
       - *audiobooks
@@ -129,6 +146,8 @@ services:
       - *attestation
       - *media-dsn
       - *auth-dsn
+      - *grouping-dsn
+      - reviews:/queue
       - type: bind
         source: ./.vibes/guest-key
         target: /etc/ezra-vibes/guest-key
@@ -139,6 +158,7 @@ services:
     networks: [backend]
     depends_on:
       db: {condition: service_healthy}
+      scan-worker: {condition: service_started}
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:4101/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -164,6 +184,7 @@ networks:
   backend: {internal: true}
   frontend: {}
 volumes:
+  reviews: {}
   database: {}
   caddy-data: {}
   caddy-config: {}

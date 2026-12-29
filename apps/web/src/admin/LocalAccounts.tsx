@@ -163,7 +163,7 @@ export default function LocalAccounts({user}: {user:Principal}) {
       let createMessage = 'Account created. ' + submittedUsername;
       if (view === 'create' && sendWelcome && can('welcome-email')) {
         try {
-          await sendWelcomeEmail(intent.target, result.revision, String(data.get('password') ?? ''));
+          await sendWelcomeEmail(intent.target, result.revision);
           createMessage += '. Welcome email sent to ' + submittedEmail + '.';
         } catch (error) {
           createMessage += '. Welcome email delivery was not confirmed. Open Manage to send it again.';
@@ -270,7 +270,7 @@ export default function LocalAccounts({user}: {user:Principal}) {
           </div>
           {creating && can('welcome-email')
             ? <label className="owner-mail-choice"><input type="checkbox" checked={sendWelcome} onChange={e=>setSendWelcome(e.target.checked)}/>
-                <span>Send a welcome email with the username and starting password{email.trim() ? ' to ' + email.trim() : ''}</span></label>
+                <span>Send a welcome email with the username and sign-in link{email.trim() ? ' to ' + email.trim() : ''}</span></label>
             : <p>{creating?'Share the starting password privately before saving.':'Setting a new password for '+row?.username+' ends their sessions on all devices and keeps their progress.'}</p>}
         </> : deleting && row ? <>
           <p>Deleting <strong>{row.username}</strong> permanently removes their login, playlists, saved stations, listening history, bookmarks and audiobook progress. This cannot be undone.</p>

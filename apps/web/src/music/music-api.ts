@@ -2,7 +2,7 @@ import {localAccounts,fenceAccountWrite} from '../app/local-account-api';
 import {captureMemberRequestGeneration} from '../api/auth/request-generation';
 export interface PlaylistSummary { id: string; name: string }
 export interface Page<T> { items: T[]; nextCursor: string | null }
-export interface ArtistSummary { id: string; name: string }
+export interface ArtistSummary { id: string; name: string; artTrackId?:string; artAlbumId?:string }
 export interface AlbumSummary { id: string; title: string; artistId: string | null; artist: string | null; coverTrackId?: string | null; discCount?:number; editionCount?:number; collection?:AlbumCollection }
 export interface TrackSummary { id: string; title: string; artistId: string | null; albumId: string | null; artist: string | null; album: string | null; availability: string; durationSeconds: number | null; artworkReference: string | null }
 export interface AlbumCollection {
@@ -56,7 +56,7 @@ export async function musicRequest<T>(url: string, options?: RequestInit, isCurr
   else if(!headers.has('X-Ezra-Station-Contract')&&/^\/api\/music\/(?:stations|saved-stations)(?:[/?]|$)/.test(url)){
     const profileId=headers.get('X-Expected-Profile-Id');
     if(!profileId)throw new Error('Members access is unavailable.');
-    let protocol: StationProtocol | undefined = import.meta.env.MODE === 'guest' ? '3' : stationProtocol?.profileId===profileId&&stationProtocol.generation===requestGeneration?stationProtocol.protocol:undefined;
+    let protocol: StationProtocol | undefined = import.meta.env.MODE === 'guest' ? (localAccounts ? '4' : '3') : stationProtocol?.profileId===profileId&&stationProtocol.generation===requestGeneration?stationProtocol.protocol:undefined;
     if(!protocol){
       try {
         const value=await fetchMusicRequest<unknown>('/api/music/station-filters',{signal:options?.signal,headers:{'X-Expected-Profile-Id':profileId,'X-Ezra-Station-Contract':'4'}},requestGeneration,isCurrent,canReportFailure);
@@ -118,7 +118,7 @@ export function profileMusicRequest<T>(profileId:string,url:string,options?:Requ
 }
 
 export type StationFilterPreview={items:QueueItem[];hasMore:boolean;coverage:{eligible:number;unknown:number;ambiguous:number}};
-export type StationFilterCapability={contract:4;version:1;seedKinds:readonly ['filter'];timeZone:string;timeZoneSource:string;coverage:StationFilterPreview['coverage'];decades:{label:string;seed:FilterStationSeed}[];picks:{label:string;seed:FilterStationSeed}[]};
+export type StationFilterCapability={yearBasis?:'library';genres?:string[];contract:4;version:1;seedKinds:readonly ['filter'];timeZone:string;timeZoneSource:string;coverage:StationFilterPreview['coverage'];decades:{label:string;seed:FilterStationSeed}[];picks:{label:string;seed:FilterStationSeed}[]};
 function isRecord(value:unknown):value is Record<string,unknown>{return typeof value==='object'&&value!==null&&!Array.isArray(value);}
 function isFilterSeed(value:unknown):value is FilterStationSeed {
  if(!isRecord(value)||value.kind!=='filter'||value.version!==1||!isRecord(value.filter))return false;
@@ -127,7 +127,9 @@ function isFilterSeed(value:unknown):value is FilterStationSeed {
 function isFilterPicks(value:unknown):value is StationFilterCapability['picks']{return Array.isArray(value)&&value.every(v=>isRecord(v)&&typeof v.label==='string'&&isFilterSeed(v.seed));}
 function parseStationFilterCapability(value:unknown):StationFilterCapability {
  if(!isRecord(value)||value.contract!==4||value.version!==1||!Array.isArray(value.seedKinds)||value.seedKinds.length!==1||value.seedKinds[0]!=='filter'||typeof value.timeZone!=='string'||!value.timeZone||typeof value.timeZoneSource!=='string'||!value.timeZoneSource||!isRecord(value.coverage)||![value.coverage.eligible,value.coverage.unknown,value.coverage.ambiguous].every(v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0)||!isFilterPicks(value.decades)||!isFilterPicks(value.picks))throw Error('Rule stations are unavailable.');
- return {contract:4,version:1,seedKinds:['filter'],timeZone:value.timeZone,timeZoneSource:value.timeZoneSource,coverage:{eligible:Number(value.coverage.eligible),unknown:Number(value.coverage.unknown),ambiguous:Number(value.coverage.ambiguous)},decades:value.decades,picks:value.picks};
+ return {contract:4,version:1,seedKinds:['filter'],timeZone:value.timeZone,timeZoneSource:value.timeZoneSource,coverage:{eligible:Number(value.coverage.eligible),unknown:Number(value.coverage.unknown),ambiguous:Number(value.coverage.ambiguous)},decades:value.decades,picks:value.picks,
+  ...(value.yearBasis==='library'&&Array.isArray(value.genres)&&value.genres.every(key=>typeof key==='string'&&key.length<=80)
+    ? {yearBasis:'library',genres:value.genres} : {})};
 }
 /** A separate authenticated readiness response preserves the legacy signed cap. */
 export async function readStationFilterCapability(profileId:string,signal:AbortSignal):Promise<StationFilterCapability>{

@@ -1,3 +1,5 @@
+import {BookCover} from './BookCover';
+import {bookLabel} from './book-label';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {nextAudioRepresentation,probeOriginalAudio} from '../music/playback-format-policy';
@@ -77,7 +79,6 @@ export function BookDetail({bookId:id,isOpen,ownerProfile,verified=true}:{bookId
  const [error,setError]=useState(''),[message,setMessage]=useState(''),[canConvert,setCanConvert]=useState(false),[format,setFormat]=useState<'original'|'mp3'>('original');
  const [saveError,setSaveError]=useState<SaveFailure|null>(null);
  const [speed,setSpeed]=useState(1),[sleepMinutes,setSleepMinutes]=useState(0);
- const [artFailed,setArtFailed]=useState(false);
  const [bookmarks,setBookmarks]=useState<Bookmark[]>([]),[label,setLabel]=useState(''),[bookmarkBusy,setBookmarkBusy]=useState(false);
  const [bookmarkRead,setBookmarkRead]=useState<'loading'|'unavailable'|'ready'>('loading');
  const formatRequest=useRef<AbortController|null>(null),formatEpoch=useRef(0),formatAttempted=useRef(false);
@@ -191,7 +192,7 @@ export function BookDetail({bookId:id,isOpen,ownerProfile,verified=true}:{bookId
 
  useEffect(()=>{
   if(!profileId)return;
-  const controller=new AbortController();owner.current=controller;bookmarksLoaded.current=false;bookmarkPending.current=false;bookmarkNeedsRefresh.current=false;setBookmarkUncertain(false);setBookmarkContractChanged(null);setBook(null);setSelected('');setPosition(0);setError('');setSaveError(null);setMessage('');setBookmarks([]);setBookmarkRead('loading');setBookmarkBusy(false);setChapterLimit(50);setArtFailed(false);
+  const controller=new AbortController();owner.current=controller;bookmarksLoaded.current=false;bookmarkPending.current=false;bookmarkNeedsRefresh.current=false;setBookmarkUncertain(false);setBookmarkContractChanged(null);setBook(null);setSelected('');setPosition(0);setError('');setSaveError(null);setMessage('');setBookmarks([]);setBookmarkRead('loading');setBookmarkBusy(false);setChapterLimit(50);
   const current=()=>!controller.signal.aborted;
   const writer:Writer=experimentalContinuity?guardedProgressWriter(profileId,base,id):progressWriter(profileId,base,id);write.current=writer;
   const unsubscribe=writer.subscribe(reason=>{if(experimentalContinuity?write.current===writer&&access.current&&!owner.current?.signal.aborted:current())setSaveError(reason);});
@@ -405,25 +406,43 @@ export function BookDetail({bookId:id,isOpen,ownerProfile,verified=true}:{bookId
  },[chapterLimit,id,isOpen,profileId]);
  useEffect(()=>{
   if(!book||!chapter||!profileId){setAudiobook(null);return;}
-  setAudiobook({id,title:book.title,chapterId:chapter.id,chapter:chapter.title,playing,ready,position:position/1000,duration:duration===null?null:duration/1000,playbackRate:speed,
+  const {title,author}=bookLabel(book);
+  setAudiobook({id,title,author,chapterId:chapter.id,chapter:chapter.title,playing,ready,position:position/1000,duration:duration===null?null:duration/1000,playbackRate:speed,
    saveError:saveError?.message??null,error,message,toggle:()=>void toggle(),stop:()=>audio.current?.pause(),skip:seconds=>seek(position+seconds*1000),seek:seconds=>seek(seconds*1000)});
- },[id,profileId,book?.id,book?.title,book?.progress?.completed,chapter?.id,chapter?.title,playing,ready,position,duration,speed,saveError,error,message,setAudiobook]);
+ },[id,profileId,book?.id,book?.title,book?.author,book?.progress?.completed,chapter?.id,chapter?.title,playing,ready,position,duration,speed,saveError,error,message,setAudiobook]);
  useEffect(()=>()=>setAudiobook(null),[id,profileId,setAudiobook]);
+ const hosted = import.meta.env.MODE === 'guest';
+ const caption = book && bookLabel(book);
+ const chapterIndex = book?.chapters.findIndex(item => item.id === chapter?.id) ?? -1;
+ const previousChapter = book?.chapters[chapterIndex - 1];
+ const nextChapter = chapterIndex < 0 ? undefined : book?.chapters[chapterIndex + 1];
+ const bookmarkForm = <form onSubmit={event=>{event.preventDefault();void createBookmark();}}><label>Bookmark label<input maxLength={1024} value={label} onChange={event=>setLabel(event.target.value)} /></label><button disabled={bookmarkBusy||bookmarkRead!=='ready'||!chapter?.available}>Save bookmark</button></form>;
  return <section className="audiobook-details"><Link to="/audiobooks">← All audiobooks</Link>{bookmarkContractChanged&&<div role="alert"><p>{bookmarkContractChanged}</p><button type="button" onClick={()=>window.location.reload()}>Reload book (stops playback)</button></div>}{bookmarkUncertain&&<div role="alert"><p>A bookmark change may still be processing. Review the refreshed bookmarks and reload this book before making another change.</p><button type="button" onClick={()=>window.location.reload()}>Reload book (stops playback)</button></div>}{error&&<p role="alert">{error}</p>}{saveError&&<div role="alert"><p>{saveError.message}</p><p>Most recent position on this device: {book?.chapters.find(item=>item.id===saveError.local.chapterId)?.title??'Chapter'} · {clock(saveError.local.positionMs)}</p><button type="button" onClick={()=>window.location.reload()}>Reload saved position</button></div>}{message&&<p role="status">{message}</p>}{metadataMessage&&<p role="status">{metadataMessage}</p>}
- {book?<><header className="audiobook-hero audiobook-detail-heading"><div className="audiobook-detail-cover">{artFailed?<span aria-hidden="true">{book.title.slice(0,1).toUpperCase()}</span>:<img src={`${base}/artwork`} alt={`Cover for ${book.title}`} onError={()=>setArtFailed(true)} />}</div><div><p className="eyebrow">YOUR STORY · YOUR PLACE</p><h1 id="audiobook-book-heading" tabIndex={-1}>{book.title}</h1><p>{book.author||'Unknown author'}</p>{import.meta.env.MODE !== 'guest' && offlineBookPilot&&isOpen&&verified&&ownerProfile&&<BookDownloadAction key={ownerProfile+':'+id} bookId={id} profile={ownerProfile} />}{canEdit&&<div>{canEditFields&&<><button data-book-edit="book:title" onClick={()=>beginBookEdit({target:{kind:'book',bookId:id},field:'title',label:'Book title'})}>Edit book title</button><button data-book-edit="book:author" onClick={()=>beginBookEdit({target:{kind:'book',bookId:id},field:'author',label:'Book author'})}>Edit book author</button></>}{mayEditCredits&&<button data-book-edit="book:credits" onClick={()=>{if(!editing&&!matchPreview){setMetadataMessage('');setCreditEditor({bookId:id,profile:profileId});}}}>Edit book credits</button>}{mayMatch&&<button type="button" data-book-edit="book:match" onClick={()=>{if(!editing&&!creditEditor)setMatchPreview({bookId:id,profile:profileId,generation:captureMemberRequestGeneration()});}}>Match audiobook</button>}</div>}</div>
+ {book&&caption?<><header className="audiobook-hero audiobook-detail-heading"><BookCover book={caption} placement="detail"/><div>{!hosted && <p className="eyebrow">YOUR STORY · YOUR PLACE</p>}{caption.collection && <p className="eyebrow">{caption.collection}</p>}<h1 id="audiobook-book-heading" tabIndex={-1}>{caption.title}</h1><p>{caption.author||'Unknown author'}</p>
+ {book.series&&<p><Link className="book-series-link" to={'/audiobooks?'+new URLSearchParams({view:'browse',q:'series:'+book.series})}>
+  {book.series}{book.seriesPosition&&' · Book '+book.seriesPosition}
+ </Link></p>}
+ {book.narrator&&<p>Read by {book.narrator}</p>}
+ {book.edition&&<p>{book.edition}</p>}
+ {import.meta.env.MODE !== 'guest' && offlineBookPilot&&isOpen&&verified&&ownerProfile&&<BookDownloadAction key={ownerProfile+':'+id} bookId={id} profile={ownerProfile} />}{canEdit&&<div>{canEditFields&&<><button data-book-edit="book:title" onClick={()=>beginBookEdit({target:{kind:'book',bookId:id},field:'title',label:'Book title'})}>Edit book title</button><button data-book-edit="book:author" onClick={()=>beginBookEdit({target:{kind:'book',bookId:id},field:'author',label:'Book author'})}>Edit book author</button></>}{mayEditCredits&&<button data-book-edit="book:credits" onClick={()=>{if(!editing&&!matchPreview){setMetadataMessage('');setCreditEditor({bookId:id,profile:profileId});}}}>Edit book credits</button>}{mayMatch&&<button type="button" data-book-edit="book:match" onClick={()=>{if(!editing&&!creditEditor)setMatchPreview({bookId:id,profile:profileId,generation:captureMemberRequestGeneration()});}}>Match audiobook</button>}</div>}</div>
  {isOpen&&verified&&profileId&&book.id===id&&<BookDetailsPanel key={profileId+':'+id} book={book}/>}
  </header>
- <section className="audiobook-player" aria-label="Audiobook player"><p className="eyebrow">NOW LISTENING</p><h2>{chapter?.title??'No chapters available'}</h2><p>{clock(position)}{duration!==null?` / ${clock(duration)}`:''}{book.progress?.completed?' · Finished':''}</p>
+ <section className="audiobook-player" aria-label="Audiobook player">{hosted && chapterIndex >= 0 ? <div className="chapter-stepper">
+  <button disabled={!previousChapter?.available || !previousChapter.mediaItemId} onClick={() => previousChapter && choose(previousChapter, 0, playing)}>Previous chapter</button>
+  <span aria-live="polite">Chapter {chapterIndex + 1} of {book.chapters.length}</span>
+  <button disabled={!nextChapter?.available || !nextChapter.mediaItemId} onClick={() => nextChapter && choose(nextChapter, 0, playing)}>Next chapter</button>
+ </div> : <p className="eyebrow">NOW LISTENING</p>}<h2>{chapter?.title??'No chapters available'}</h2><p>{clock(position)}{duration!==null?` / ${clock(duration)}`:''}{book.progress?.completed?' · Finished':''}</p>
  <audio ref={audio} data-testid="audiobook-audio" data-audiobook-player preload="metadata" onLoadedMetadata={event=>{
   const element=event.currentTarget,item=currentChapter.current;if(!item)return;metadataReady.current=true;switching.current=false;const value=bounded(item,pendingPosition.current);element.currentTime=(item.startMs+value)/1000;currentPosition.current=value;setPosition(value);setReady(true);
   if(autoplay.current){autoplay.current=false;if(access.current)void element.play().catch(()=>setError('Playback could not continue automatically. Press Play to try again.'));}
  }} onPlay={()=>setPlaying(true)} onPlaying={event=>{if(isListeningSource(event.currentTarget))listening.current?.playing(event.currentTarget.currentTime);}} onSeeking={()=>listening.current?.seeking()} onPause={event=>{listening.current?.pause();setPlaying(false);const item=currentChapter.current;if(item&&metadataReady.current&&!stopping.current&&!switching.current&&!finished.current){const value=bounded(item,event.currentTarget.currentTime*1000-item.startMs);currentPosition.current=value;save(item.id,value,false);}}}
  onTimeUpdate={event=>{const item=currentChapter.current;if(!item||!metadataReady.current)return;if(isListeningSource(event.currentTarget))listening.current?.progress(event.currentTarget.currentTime,event.currentTarget.seeking,event.currentTarget.playbackRate);const value=bounded(item,event.currentTarget.currentTime*1000-item.startMs);currentPosition.current=value;setPosition(value);if(Math.abs(value-lastSaved.current)>=5000)save(item.id,value,false);if(item.endMs!==null&&event.currentTarget.currentTime*1000>=item.endMs)finish(item);}}
  onEnded={()=>{listening.current?.pause();const item=currentChapter.current;if(item)finish(item);}} onError={audioFailure} />
- <div className="audiobook-player-actions"><button disabled={!ready} onClick={()=>void toggle()}>{playing?'Pause audiobook':'Play audiobook'}</button><button disabled={!ready} onClick={()=>seek(position-15000)}>Back 15 seconds</button><button disabled={!ready} onClick={()=>seek(position+15000)}>Forward 15 seconds</button>{canConvert&&<button onClick={()=>void convertAudio(true)}>{format==='mp3'?'Retry MP3 conversion':'Try MP3 conversion'}</button>}</div>
+ <div className="audiobook-player-actions book-transport"><button className="book-play" disabled={!ready} onClick={()=>void toggle()}>{playing?'Pause audiobook':'Play audiobook'}</button><button disabled={!ready} onClick={()=>seek(position-15000)}>Back 15 seconds</button><button disabled={!ready} onClick={()=>seek(position+15000)}>Forward 15 seconds</button>{canConvert&&<button onClick={()=>void convertAudio(true)}>{format==='mp3'?'Retry MP3 conversion':'Try MP3 conversion'}</button>}</div>
  <div className="audiobook-player-actions"><label>Playback speed<select aria-label="Audiobook playback speed" value={speed} onChange={event=>{const value=Number(event.target.value);setSpeed(value);if(audio.current)audio.current.playbackRate=value;}}><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label>Sleep timer<select aria-label="Audiobook sleep timer" value={sleepMinutes} onChange={event=>setSleepMinutes(Number(event.target.value))}><option value="0">Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label></div>
  {canConvert&&<p>Conversion is optional and may be unavailable for large books.</p>}
  <label className="audiobook-position">Chapter position<input type="range" min="0" max={max} step="0.1" value={Math.min(position/1000,max)} onChange={event=>seek(Number(event.target.value)*1000)} /></label>
+ {hosted && <div className="chapter-bookmark">{bookmarkForm}<a href="#bookmarks">Your bookmarks</a></div>}
  </section>
  <section className="audiobook-chapters" aria-label="Chapters">
   <h2>Chapters</h2>
@@ -446,7 +465,7 @@ export function BookDetail({bookId:id,isOpen,ownerProfile,verified=true}:{bookId
   metadataFocus.current=editing.target.kind==='chapter'?`chapter:${editing.target.chapterId}`:`book:${editing.field}`;
   setEditing(null);
  }} onSaved={metadataSaved} />}
- <section className="audiobook-bookmarks" aria-label="Bookmarks"><h2>Your bookmarks</h2><p>Bookmarks are private to your account.</p><form onSubmit={event=>{event.preventDefault();void createBookmark();}}><label>Bookmark label<input maxLength={1024} value={label} onChange={event=>setLabel(event.target.value)} /></label><button disabled={bookmarkBusy||bookmarkRead!=='ready'||!chapter?.available}>Save bookmark</button></form>
+ <section id="bookmarks" className="audiobook-bookmarks" aria-label="Bookmarks"><h2>Your bookmarks</h2><p>Bookmarks are private to your account.</p>{!hosted && bookmarkForm}
  {bookmarkRead==='loading'?<p role="status">Loading bookmarks…</p>:bookmarkRead==='unavailable'?<div><p role="alert">Bookmarks are temporarily unavailable.</p><button type="button" onClick={retryBookmarks}>Retry bookmarks</button></div>:bookmarks.length===0?<p>No bookmarks yet.</p>:<ol>{bookmarks.map((item,index)=>{const target=book.chapters.find(value=>value.id===item.chapterId);return <li key={item.id}><span>{item.label||'Bookmark'} · {target?.title??'Unavailable chapter'} · {clock(item.positionMs)}</span><div><button disabled={!target?.available||bookmarkBusy} aria-label={`Go to ${item.label||'bookmark'}`} onClick={()=>{if(target)choose(target,item.positionMs,playing);}}>Go to</button><button disabled={bookmarkBusy||index===0} aria-label={`Move ${item.label||'bookmark'} up`} onClick={()=>void reorderBookmark(index,-1)}>↑</button><button disabled={bookmarkBusy||index===bookmarks.length-1} aria-label={`Move ${item.label||'bookmark'} down`} onClick={()=>void reorderBookmark(index,1)}>↓</button><button disabled={bookmarkBusy} aria-label={`Delete ${item.label||'bookmark'}`} onClick={()=>void deleteBookmark(item)}>Delete</button></div></li>;})}</ol>}
  </section></>:!error&&<p role="status">Loading audiobook…</p>}</section>;
 }

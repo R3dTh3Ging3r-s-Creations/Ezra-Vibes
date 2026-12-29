@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 // The standalone guest frontend uses GuestMusicRoutes. Exclude the separate
 // Members console from its public entry graph, including side-effect styles.
 export default defineConfig(({mode}) => ({
-  publicDir: mode === 'guest' ? false : 'public',
+  publicDir: mode === 'guest' ? 'vibes-public' : 'public',
   plugins: [react(), {
     name: 'vibes-standalone-routes',
     enforce: 'pre',

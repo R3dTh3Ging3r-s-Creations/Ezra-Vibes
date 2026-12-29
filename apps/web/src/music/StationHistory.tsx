@@ -44,8 +44,9 @@ export function StationHistory({ session, label, onSelect, playerBusy=false }: {
   return <>
     <nav aria-label={`${label} pages`}>
       <p ref={status} tabIndex={-1} aria-live="polite">{message || (page.items.length ? `Station history ${page.items[0]!.position + 1}–${page.items[page.items.length - 1]!.position + 1}` : 'No station history yet.')}</p>
+      {(import.meta.env.MODE !== 'guest' || page.previousCursor !== null || page.nextCursor !== null) && <>
       <button disabled={busy || page.previousCursor === null} onClick={() => void navigate('before')}>Previous queue page</button>
-      <button disabled={busy || page.nextCursor === null} onClick={() => void navigate('after')}>Next queue page</button>
+      <button disabled={busy || page.nextCursor === null} onClick={() => void navigate('after')}>Next queue page</button></>}
       {session.current && !containsCurrent && <button disabled={busy} onClick={() => { status.current?.focus(); setViewedPage(null); setMessage(''); }}>Show current song</button>}
     </nav>
     <ol aria-label={label} start={(page.items[0]?.position ?? 0) + 1}>{page.items.map(item => {

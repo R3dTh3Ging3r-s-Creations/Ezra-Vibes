@@ -161,8 +161,8 @@ try {
   console.log('PASS played both synthetic M4B chapters; saved chapter 2 at ' + saved.positionMs + ' ms');
   for (const context of browser.contexts()) await context.close();
 
-  compose('stop', 'web', 'runtime', 'db');
-  compose('up', '-d', '--wait', 'db', 'runtime', 'web');
+  compose('stop', 'web', 'runtime', 'scan-worker', 'db');
+  compose('up', '-d', '--wait', 'db', 'scan-worker', 'runtime', 'web');
   const fresh = await separatePage();
   await signIn(fresh, listener);
   let interruptedBook = false;
@@ -175,7 +175,7 @@ try {
   assert.equal(persisted.chapterId, second.id);
   assert(Math.abs(persisted.positionMs - saved.positionMs) < 150, 'Persisted position differs after restart');
   await fresh.getByRole('heading',{name:'Test chapter two',exact:true}).waitFor();
-  await expect.poll(() => fresh.locator('audio[data-audiobook-player]').evaluate(a => a.currentTime*1000)).toBeCloseTo(second.startMs + persisted.positionMs, -2);
+  await expect.poll(() => fresh.locator('audio[data-audiobook-player]').evaluate(a => a.currentTime*1000), {timeout:20000}).toBeCloseTo(second.startMs + persisted.positionMs, -2);
   assert(interruptedBook);
   await fresh.getByRole('region',{name:'Audiobook player'}).getByRole('button',{name:'Play audiobook',exact:true}).click();
   await expect.poll(() => fresh.locator('audio[data-audiobook-player]').evaluate(a => a.currentTime*1000))

@@ -10,5 +10,9 @@ docker compose exec -T db pg_dump -U postgres -d vibes -Fc > "$dest/database.dum
 docker compose run --rm -T --no-deps --entrypoint cat runtime /etc/ezra-vibes/guest-key > "$dest/guest-key"
 test "$(wc -c < "$dest/guest-key")" -eq 32
 docker compose exec -T db pg_restore -l < "$dest/database.dump" > /dev/null
-(cd "$dest" && sha256sum database.dump guest-key > SHA256SUMS)
+for name in state.db book-reviews.sqlite; do
+  docker compose run --rm -T --no-deps --entrypoint node operator \
+    /opt/ezra-vibes/self-host/review-backup.mjs backup "$name" > "$dest/$name"
+done
+(cd "$dest" && sha256sum database.dump guest-key state.db book-reviews.sqlite > SHA256SUMS)
 echo "Backup complete: $dest"

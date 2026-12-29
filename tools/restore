@@ -4,11 +4,12 @@ umask 077
 if [[ $# != 1 || $EUID != 0 ]]; then echo 'Usage: sudo ./tools/restore BACKUP_DIRECTORY (on a fresh configured installation)' >&2; exit 2; fi
 backup=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
-(cd "$backup" && sha256sum --check --status SHA256SUMS)
+(cd "$backup" && sha256sum database.dump guest-key state.db book-reviews.sqlite | cmp - SHA256SUMS)
 test "$(wc -c < "$backup/guest-key")" -eq 32
 test -f .vibes/guest-key
-if docker compose ps --status running --services | grep -Eq '^(runtime|web)$'; then
-  echo 'Restore requires a fresh installation. Its web and runtime services must be stopped.' >&2; exit 1
+running=$(docker compose ps --status running --services)
+if grep -Eq '^(runtime|web|scan-worker|fingerprint|lookup|genres)$' <<< "$running"; then
+  echo 'Restore requires a fresh installation. Stop all services except the database.' >&2; exit 1
 fi
 docker compose up -d --wait db
 docker compose run --rm -T operator migrate
@@ -19,6 +20,10 @@ if [[ "$counts" != 0 ]]; then echo 'Restore stopped. This target already contain
 sql -d postgres -c 'CREATE DATABASE vibes_restored TEMPLATE template0'
 docker compose exec -T db pg_restore -U postgres --single-transaction --exit-on-error --dbname=vibes_restored < "$backup/database.dump"
 sql -d vibes_restored -Atc 'SELECT count(*) FROM vibes_auth.owner_binding' > /dev/null
+for name in state.db book-reviews.sqlite; do
+  docker compose run --rm -T --no-deps --entrypoint node operator \
+    /opt/ezra-vibes/self-host/review-backup.mjs restore "$name" < "$backup/$name"
+done
 sql -d postgres <<'SQL'
 BEGIN;
 ALTER DATABASE vibes RENAME TO vibes_before_restore;

@@ -14,9 +14,10 @@ test('welcome delivery uses the saved address, regular login, and a stable provi
     assert.equal(options.headers['Idempotency-Key'], 'vibes-welcome/' + message.operationId);
     assert.equal(options.redirect, 'error');
     const body = JSON.parse(options.body);
+    assert.ok(!options.body.includes(message.password));
     assert.deepEqual(body.to, [message.email]);
     assert.equal(body.from, env.VIBES_MAIL_FROM);
-    for (const text of ['Welcome to Vibes!', message.origin + '/login', 'Username: listener', 'Password: ' + message.password])
+    for (const text of ['Welcome to Vibes!', message.origin + '/login', 'Username: listener'])
       assert.ok(body.text.includes(text));
     return Response.json({id: 'fake-mail-id'});
   }});

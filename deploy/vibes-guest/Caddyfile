@@ -14,7 +14,7 @@ https://{$VIBES_HOST:localhost} {
  request_header X-Vibes-Client-IP {http.request.remote.host}
  @adminImage {
   method PUT
-  path_regexp adminPNG ^/api/admin/artwork/candidates/[A-Fa-f0-9-]{36}/(revisions/[1-9][0-9]*/preview|local-replacement)$
+  path_regexp adminPNG ^/api/admin/(book-review|artwork/candidates/[A-Fa-f0-9-]{36}/(revisions/[1-9][0-9]*/preview|local-replacement))$
  }
  handle @adminImage {
   request_body {
@@ -46,7 +46,7 @@ https://{$VIBES_HOST:localhost} {
  }
  @screen {
   method GET HEAD
-  path / /login /index.html /music /music/* /audiobooks /audiobooks/* /account /admin /admin/accounts /admin/account-activity /admin/upload-review /admin/resumable-uploads /admin/library /admin/audiobook-reviews /admin/podcasts /admin/suggestions /admin/metadata /admin/artwork /admin/service-status
+  path / /login /index.html /music /music/* /audiobooks /audiobooks/* /account /admin /admin/accounts /admin/account-activity /admin/upload-review /admin/resumable-uploads /admin/library /admin/identification /admin/book-review /admin/audiobook-reviews /admin/podcasts /admin/suggestions /admin/metadata /admin/artwork /admin/service-status
  }
  handle @screen {
   header X-Ezra-App-Shell "1"
@@ -56,7 +56,7 @@ https://{$VIBES_HOST:localhost} {
  }
  @assets {
   method GET HEAD
-  path /assets/* /THIRD-PARTY-NOTICES.md
+  path /assets/* /THIRD-PARTY-NOTICES.md /vibes.webmanifest /images/vibes-180.png /images/vibes-192.png /images/vibes-512.png
  }
  handle @assets {
   root * /public

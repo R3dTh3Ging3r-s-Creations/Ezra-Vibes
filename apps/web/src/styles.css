@@ -55,7 +55,7 @@ input, select { display: block; box-sizing: border-box; max-width: 100%; width: 
 @container station-card (min-width:36rem) { .mood-stations { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container station-card (min-width:68rem) { .mood-stations { grid-template-columns:repeat(7,minmax(0,1fr)); } }
 @media(max-width:700px) { .appearance-control { order:1; } .app-rail .media-navigation { order:2; } .mood-stations { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-.music-welcome { min-height:360px;margin:-2.5rem calc(-1 * clamp(1.25rem,4vw,4rem)) 2rem;padding:3.5rem clamp(1.25rem,4vw,4rem);background:linear-gradient(90deg,#09272df5 0%,#09272dea 30%,#09272d28 85%),repeating-radial-gradient(ellipse at 76% 40%, #387771 0 3px,#244e51 4px 13px,#164144 14px 27px); color:#fff5e4; } .music-welcome p { color:#d6e2dc;max-width:35ch; } .music-welcome h1 { max-width:12ch; }
+.music-welcome { min-height:360px;margin:-2.5rem calc(-1 * clamp(1.25rem,4vw,4rem)) 2rem;padding:3.5rem clamp(1.25rem,4vw,4rem);background:linear-gradient(90deg,#09272df5 0%,#09272dea 30%,#09272d28 85%),url('./app/listening-room-entry.webp') center 52%/cover; color:#fff5e4; } .music-welcome p { color:#d6e2dc;max-width:35ch; } .music-welcome h1 { max-width:12ch; }
 @media(max-width:700px) { .music-welcome { margin:-1rem -1rem 1.5rem;padding:2rem 1rem;min-height:300px;background-position:62% center; } }
 
 .brand,.app-rail nav a,.mood-stations button { min-width:0;overflow-wrap:anywhere; } .mood-stations button span { max-width:100%; } .music-station-start .admin-form { display:flex;flex-wrap:wrap; } .music-station-start .admin-form>select { width:auto;flex:1 1 10rem;max-width:100%; } .music-station-start .admin-form>label { flex:0 1 auto; } .app-rail .brand span { min-width:0; }

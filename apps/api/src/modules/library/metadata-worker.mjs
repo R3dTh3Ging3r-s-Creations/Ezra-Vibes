@@ -14,7 +14,7 @@ const maxMetadataEntries = 60_000;
 // Some MP3s have non-frame bytes after their ID3 tag, beyond the parser's
 // short sniffing window. Only hint MPEG when two consecutive Layer III frame
 // headers agree on version and sample rate; never trust the filename.
-async function mpegHint(size) {
+async function audioHint(size) {
   if (size < 10) return undefined;
   const readBounded = async (buffer, position) => {
     let offset = 0;
@@ -26,13 +26,28 @@ async function mpegHint(size) {
     return offset;
   };
   const header = Buffer.alloc(10);
-  if (await readBounded(header, 0) !== 10 || header.toString('ascii', 0, 3) !== 'ID3' || header[3] < 2 || header[3] > 4 || [...header.subarray(6, 10)].some(byte => byte >= 128)) return undefined;
-  const tagSize = header.subarray(6, 10).reduce((value, byte) => value * 128 + byte, 0);
-  if (tagSize > 16 * 1024 * 1024) return undefined;
-  const start = 10 + tagSize + (header[3] === 4 && (header[5] & 0x10) ? 10 : 0);
-  if (start >= size) return undefined;
-  const bytes = Buffer.alloc(Math.min(size - start, 16 * 1024 + 2048));
+  if (await readBounded(header, 0) !== 10) return undefined;
+  const tagged = header.toString('latin1', 0, 3) === 'ID3';
+  let start = 0;
+  if (tagged) {
+    if (header[3] < 2 || header[3] > 4 || [...header.subarray(6, 10)].some(byte => byte >= 128)) return undefined;
+    const tagSize = header.subarray(6, 10).reduce((value, byte) => value * 128 + byte, 0);
+    if (tagSize > 16 * 1024 * 1024) return undefined;
+    start = 10 + tagSize + (header[3] === 4 && (header[5] & 0x10) ? 10 : 0);
+    if (start >= size) return undefined;
+  } else if (header[0] !== 0 && header[0] !== 0xff) return undefined;
+  const bytes = Buffer.alloc(Math.min(size - start, (tagged ? 16 * 1024 : 2048) + 2048));
   const actual = await readBounded(bytes, start);
+  // An ID3 prefix can hide a FLAC stream. Its mandatory 34-byte STREAMINFO
+  // block takes precedence over coincidental MPEG sync words in the payload.
+  if (bytes.toString('latin1', 0, 4) === 'fLaC') {
+    return actual >= 42 && (bytes[4] & 0x7f) === 0 && bytes.readUIntBE(5, 3) === 34
+      ? 'audio/flac' : undefined;
+  }
+  // Converted MP3s may start with zero padding instead of an ID3 tag.
+  // Never scan arbitrary bytes inside other containers for possible frames.
+  const firstByte = tagged ? 0 : bytes.findIndex(byte => byte !== 0);
+  if (firstByte < 0 || firstByte > 2048) return undefined;
   const frame = offset => {
     if (offset + 4 > actual || bytes[offset] !== 0xff || (bytes[offset + 1] & 0xe0) !== 0xe0) return null;
     const version = (bytes[offset + 1] >> 3) & 3, layer = (bytes[offset + 1] >> 1) & 3;
@@ -42,7 +57,7 @@ async function mpegHint(size) {
     const rate = [44100,48000,32000][sampleIndex] / (version === 3 ? 1 : version === 2 ? 2 : 4);
     return { version, rate, length: Math.floor((version === 3 ? 144 : 72) * bitrate * 1000 / rate) + ((bytes[offset + 2] >> 1) & 1) };
   };
-  for (let offset = 0; offset < Math.min(16 * 1024, actual - 4); offset++) {
+  for (let offset = firstByte; offset < Math.min(tagged ? 16 * 1024 : firstByte + 1, actual - 4); offset++) {
     const first = frame(offset); if (!first) continue;
     const second = frame(offset + first.length);
     if (second && second.version === first.version && second.rate === first.rate) return 'audio/mpeg';
@@ -120,7 +135,7 @@ const stream = Readable.from((async function* () {
 })(), { objectMode: false, highWaterMark: 64 * 1024 });
 
 try {
-  const mimeType = await mpegHint(workerData.size);
+  const mimeType = await audioHint(workerData.size);
   // Long audiobooks can legitimately have tens of thousands of MP4 chunk
   // offsets. This remains finite and is coupled to worker heap/time limits.
   const { format, common, quality, native } = await parseStream(stream, { size: workerData.size, ...(mimeType ? { mimeType } : {}) }, { duration: true, includeChapters: true, maxChapterCount: 1000, maxMemoryAllocation: 16 * 1024 * 1024, maxMetadataEntries });

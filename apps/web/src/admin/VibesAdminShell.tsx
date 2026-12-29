@@ -1,8 +1,11 @@
+import BookReview from './BookReview';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation } from 'react-router-dom';
 import type { Principal } from '../app/local-account-api';
 import { availableSections, sections, sectionPath } from './vibes-admin-sections';
 import LocalAccounts from './LocalAccounts';
+import SongIdentification from './SongIdentification';
+import {ownerScope} from './owner-observation';
 import AccountActivity from './AccountActivity';
 import VibesServiceStatus from './VibesServiceStatus';
 import CatalogAdminSection from './CatalogAdminSection';
@@ -32,6 +35,8 @@ export default function VibesAdminShell({user}: {user: Principal}) {
   } else {
     switch (selected.id) {
       case 'accounts': page = <LocalAccounts user={user}/>; break;
+      case 'identification': page = <SongIdentification key={ownerScope(user)}/>; break;
+      case 'book-review': page = <BookReview key={ownerScope(user)}/>; break;
       case 'account-activity': page = <AccountActivity user={user}/>; break;
       case 'service-status': page = <VibesServiceStatus user={user}/>; break;
       default: page = selected.group === 'Catalog'

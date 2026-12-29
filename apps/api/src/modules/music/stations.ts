@@ -28,7 +28,7 @@ export class NoStationTracksError extends MusicError {
 }
 export class StationUpgradeRequiredError extends MusicError {
  readonly code='UPGRADE_REQUIRED';
- constructor(){super(409,'Refresh Ezra Audio to use rule stations.');}
+ constructor(){super(409,'Refresh Ezra Vibes to use rule stations.');}
 }
 export function normalizeSeed(value: unknown): { seed: StationSeed; seedKey: string } {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length < 2) throw new MusicError(400, 'Invalid station seed');
@@ -62,6 +62,7 @@ export function normalizeSeed(value: unknown): { seed: StationSeed; seedKey: str
 
 export class StationService {
   private readonly filterPlayback:boolean;
+  private readonly rankFilter?: typeof rankAndLockStationBounded;
   private readonly rankBounded?: typeof rankAndLockStationBounded;
   private readonly random: () => number;
   private readonly now: () => Date;
@@ -72,9 +73,10 @@ export class StationService {
   private readonly sparseArtistPolicy?: Readonly<SparseArtistRuntimePolicy>;
   private readonly sparseArtistObservation?: ReturnType<typeof createSparseArtistObservation>;
   private readonly moodScore8?: OptionalMoodScore8Candidate;
-  constructor(private readonly database: Pool, options: { filterPlayback?:true; rankBounded?: typeof rankAndLockStationBounded; random?: () => number; now?: () => Date; moods?: MoodService; sparseArtistPolicy?: SparseArtistRuntimePolicy; rankArtistCursor?:typeof rankAndLockArtistSnapshot; rankArtistCursorOnRetry?:boolean; rankArtistFeedbackLimit?:128; moodScore8?: OptionalMoodScore8Candidate } = {}) {
+  constructor(private readonly database: Pool, options: { rankFilter?:typeof rankAndLockStationBounded; filterPlayback?:true; rankBounded?: typeof rankAndLockStationBounded; random?: () => number; now?: () => Date; moods?: MoodService; sparseArtistPolicy?: SparseArtistRuntimePolicy; rankArtistCursor?:typeof rankAndLockArtistSnapshot; rankArtistCursorOnRetry?:boolean; rankArtistFeedbackLimit?:128; moodScore8?: OptionalMoodScore8Candidate } = {}) {
     this.rankBounded=options.rankBounded;
-    this.filterPlayback=options.filterPlayback===true&&!!options.rankBounded;
+    this.rankFilter=options.rankFilter;
+    this.filterPlayback=options.filterPlayback===true&&!!(options.rankFilter || options.rankBounded);
     this.moodScore8=options.moodScore8;
     this.random = options.random ?? Math.random; this.now = options.now ?? (() => new Date()); this.moods = options.moods;
     // No default, environment switch or request-driven injection.
@@ -117,6 +119,13 @@ export class StationService {
   private requireFilterPlayback(seed:StationSeed):void{
     if(seed.kind==='filter'&&!this.filterPlayback)throw new MusicError(503,'Rule stations are unavailable here. Your saved rule is retained.');
   }
+  // A hosted queue can carry a recognized title for an otherwise untitled
+  // file. A later catalog correction must still take precedence on every read.
+  private queueTitle(){
+    return this.rankFilter
+      ? "COALESCE(NULLIF(m.effective_music_title,'Untitled audio'),q.title,m.effective_music_title)"
+      : 'COALESCE(m.effective_music_title,q.title)';
+  }
   private async queue(client: PoolClient, id: string): Promise<QueueItem[]> {
     // Old tabs require a complete queue, never a truncated one. One extra
     // row detects overflow. Modern tabs use the independent keyset page.
@@ -124,9 +133,9 @@ export class StationService {
       SELECT position,media_item_id,title,artist,album,duration FROM station_queue
       WHERE session_id=$1 ORDER BY position LIMIT $2
     )
-    SELECT q.position,q.media_item_id AS "mediaItemId",COALESCE(m.effective_music_title,q.title) AS title,q.artist,q.album,q.duration
+    SELECT q.position,q.media_item_id AS "mediaItemId",${this.queueTitle()} AS title,q.artist,q.album,q.duration
       FROM limited q LEFT JOIN media_items m ON m.id=q.media_item_id ORDER BY q.position`, [id, LEGACY_QUEUE_LIMIT + 1]);
-    if (result.rows.length > LEGACY_QUEUE_LIMIT) throw new MusicError(409, 'Ezra Audio was updated. Refresh this page, then try again.');
+    if (result.rows.length > LEGACY_QUEUE_LIMIT) throw new MusicError(409, 'Ezra Vibes was updated. Refresh this page, then try again.');
     return result.rows;
   }
   private async session(client: PoolClient, row: SessionRow, owner: string, bounded = false): Promise<StationSession> {
@@ -155,7 +164,7 @@ export class StationService {
         if(!excluded.rowCount)throw error;
       }
       const session = await this.session(client, row, owner, bounded);
-      if (!session.current && !allowExhausted) throw new MusicError(409, 'Ezra Audio was updated. Refresh this page, then try again.');
+      if (!session.current && !allowExhausted) throw new MusicError(409, 'Ezra Vibes was updated. Refresh this page, then try again.');
       return session;
     });
   }
@@ -181,7 +190,7 @@ export class StationService {
       const bound = backwards ? cursor!.before : cursor?.after;
       const condition = bound === undefined ? '' : backwards ? 'AND q.position < $2' : 'AND q.position > $2';
       const order = backwards ? 'DESC' : 'ASC';
-      const rows = (await client.query<QueueItem>(`SELECT q.position,q.media_item_id AS "mediaItemId",COALESCE(m.effective_music_title,q.title) AS title,q.artist,q.album,q.duration
+      const rows = (await client.query<QueueItem>(`SELECT q.position,q.media_item_id AS "mediaItemId",${this.queueTitle()} AS title,q.artist,q.album,q.duration
         FROM station_queue q LEFT JOIN media_items m ON m.id=q.media_item_id
         WHERE q.session_id=$1 ${condition} ORDER BY q.position ${order} LIMIT 50`, bound === undefined ? [id] : [id, bound])).rows;
       if (backwards) rows.reverse();
@@ -226,10 +235,12 @@ export class StationService {
     }
   }
   private async append(client: PoolClient, owner: string, row: SessionRow, position: number): Promise<QueueItem> {
-    if(this.rankBounded){
+    // A hosted library-tag rule has its own query. Leave the other seeds on their existing path.
+    const rank = row.seed.kind === 'filter' ? this.rankFilter ?? this.rankBounded : this.rankBounded;
+    if(rank){
       const media=new MediaRepository(this.database);
       for(let attempt=0;attempt<3;attempt++){
-        const selected=await this.rankBounded(client,{owner,session:row.id,seed:row.seed,seedKey:row.seedKey,
+        const selected=await rank(client,{owner,session:row.id,seed:row.seed,seedKey:row.seedKey,
           now:this.now(),random:this.random,lockWinner:id=>media.lockStationTrack(client,id)});
         if(selected.outcome==='locked')return this.enqueue(client,owner,row,position,selected.track);
         if(selected.outcome==='no-candidates')throw new NoStationTracksError();
@@ -389,7 +400,7 @@ export class StationService {
   private async next(client: PoolClient, owner: string, row: SessionRow): Promise<QueueItem> {
     // Stored future entries can also be downvoted. Keep history unchanged, but
     // never advance onto an excluded track.
-    const alreadyServed = await client.query<QueueItem>(`SELECT q.position,q.media_item_id AS "mediaItemId",COALESCE(m.effective_music_title,q.title) AS title,q.artist,q.album,q.duration
+    const alreadyServed = await client.query<QueueItem>(`SELECT q.position,q.media_item_id AS "mediaItemId",${this.queueTitle()} AS title,q.artist,q.album,q.duration
       FROM station_queue q LEFT JOIN media_items m ON m.id=q.media_item_id WHERE q.session_id=$1 AND q.position>$2 AND NOT EXISTS (
         SELECT 1 FROM station_feedback f WHERE f.owner_profile_id=$3 AND f.seed_key=$4 AND f.media_item_id=q.media_item_id AND f.vote='down') ORDER BY q.position LIMIT 1`, [row.id, row.currentPosition,owner,row.seedKey]);
     if (alreadyServed.rows[0]) {

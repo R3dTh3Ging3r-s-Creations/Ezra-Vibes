@@ -50,7 +50,7 @@ export function registerLibraryRoutes(app: FastifyInstance, jobs?: ScanJobs, dur
     if(maintenance.status().paused)return reply.code(503).send({error:new ScanMaintenanceError().message});
     if(durableEnabled)return reply.code(409).send({error:'Resumable scanning is enabled. Refresh this page before starting a scan.'});
     const expected=request.headers['x-expected-profile-id'];
-    if(requirePersonalProfile&&typeof expected!=='string')return reply.code(409).send({error:'Ezra Audio was updated. Refresh this page, then try again.',code:'UPGRADE_REQUIRED'});
+    if(requirePersonalProfile&&typeof expected!=='string')return reply.code(409).send({error:'Ezra Vibes was updated. Refresh this page, then try again.',code:'UPGRADE_REQUIRED'});
     if(expected!==undefined&&(typeof expected!=='string'||expected.toLowerCase()!==admin.profileId.toLowerCase()))return reply.code(409).send({error:'Members session changed. Refresh this page.',code:'PROFILE_CHANGED'});
     const input = request.body;
     if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 1 || !('rootId' in input) || typeof input.rootId !== 'string' || input.rootId.length > 128) return reply.code(400).send({ error: 'Expected configured rootId only' });

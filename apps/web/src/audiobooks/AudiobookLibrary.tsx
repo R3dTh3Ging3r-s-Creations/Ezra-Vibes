@@ -5,18 +5,21 @@ import {AudiobookHttpError,audiobookRequest,type BookSummary} from './audiobook-
 import {usePlayback} from '../music/PlaybackProvider';
 import './audiobooks.css';
 import {downloadShelf} from '../offline/BookDownloadAction';
+import {BookCover} from './BookCover';
+import {bookLabel} from './book-label';
 
-function BookCover({book}:{book:BookSummary}){
- const [failed,setFailed]=useState(false);
- return <div className="audiobook-cover" aria-hidden="true">{failed?<span>{book.title.slice(0,1).toUpperCase()}</span>:<img src={`/api/audiobooks/${encodeURIComponent(book.id)}/artwork`} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)} />}</div>;
-}
-function BookCard({book,featured=false}:{book:BookSummary;featured?:boolean}){
- const titleId=useId(),infoId=useId();
+function BookCard({book,featured=false,inSeries=false}:{book:BookSummary;featured?:boolean;inSeries?:boolean}){
+ const titleId=useId(),infoId=useId(),label=bookLabel(book);
  return <li className={featured?"audiobook-card audiobook-card-featured":"audiobook-card"}>
   <Link to={`/audiobooks/${encodeURIComponent(book.id)}`} aria-labelledby={titleId} aria-describedby={infoId}>
-   <BookCover book={book}/>
-   <div className="audiobook-card-body"><h3 id={titleId}>{book.title}</h3>
-    <div id={infoId}>{book.author&&<p>{book.author}</p>}<small>{book.chapterCount} {book.chapterCount===1?'chapter':'chapters'}</small>
+   <BookCover book={label}/>
+   <div className="audiobook-card-body"><h3 id={titleId}>{label.title}</h3>
+    <div id={infoId}>{label.author&&<p>{label.author}</p>}
+     {inSeries
+       ? book.seriesPosition&&<span className="jacket-series">Book {book.seriesPosition}</span>
+       : book.series&&<span className="jacket-series">{book.series}{book.seriesPosition&&' · #'+book.seriesPosition}</span>}
+     {(book.narrator||book.edition)&&<small>{book.narrator?'Read by '+book.narrator:book.edition}</small>}
+     <small>{label.collection?.startsWith('DW') && label.collection+' · '}{book.chapterCount} {book.chapterCount===1?'chapter':'chapters'}</small>
     {book.progress&&<p className="audiobook-book-progress">{book.progress.completed?'Finished':'In progress'}</p>}</div>
    </div>
   </Link>
@@ -24,14 +27,15 @@ function BookCard({book,featured=false}:{book:BookSummary;featured?:boolean}){
 }
 type GenreFacet={key:string;label:string;count:number};
 type Facets={categories:{fiction:number;nonfiction:number};genres:GenreFacet[]};
-type ShelfHome={resume:BookSummary[];suggestions:{personalized:boolean;items:BookSummary[]};genres:(GenreFacet&{items:BookSummary[]})[]};
-type ShelfBrowse={items:BookSummary[];nextCursor:string|null;total:number;facets:Facets};
-function BookRow({items,lead=false}:{items:BookSummary[];lead?:boolean}){
- return items.length>0?<ul className={lead?"audiobook-grid audiobook-resume-grid":"audiobook-grid"}>{items.map((book,index)=><BookCard key={book.id} book={book} featured={lead&&index===0}/>)}</ul>:null;
+type ShelfHome={recent?:BookSummary[];resume:BookSummary[];suggestions:{personalized:boolean;items:BookSummary[]};genres:(GenreFacet&{items:BookSummary[]})[]};
+type SeriesOption={name:string;count:number};
+type ShelfBrowse={items:BookSummary[];series?:SeriesOption[];nextCursor:string|null;total:number;facets:Facets};
+function BookRow({items,lead=false,inSeries=false}:{items:BookSummary[];lead?:boolean;inSeries?:boolean}){
+ return items.length>0?<ul className={lead?"audiobook-grid audiobook-resume-grid":inSeries?"audiobook-grid series-grid":"audiobook-grid"}>{items.map((book,index)=><BookCard key={book.id} book={book} inSeries={inSeries} featured={lead&&index===0}/>)}</ul>:null;
 }
 function catalogHref(genre:string){return '/audiobooks?'+new URLSearchParams({view:'browse',genre});}
 
-type PageState={key:string;status:'ready'|'error';items:BookSummary[];next:string|null;indexing:boolean;error?:string;statusCode?:number;home?:ShelfHome;total?:number;facets?:Facets};
+type PageState={key:string;status:'ready'|'error';items:BookSummary[];next:string|null;indexing:boolean;error?:string;statusCode?:number;home?:ShelfHome;total?:number;series?:SeriesOption[];facets?:Facets};
 const browseUrl='/audiobooks?view=browse';
 
 export function AudiobookLibrary(){
@@ -56,7 +60,8 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
  const incompatibleCursor=!supported&&!legacyLocation&&(unsupported||params.has('genre')||params.has('category')||params.has('sort'));
  const cursor=incompatibleCursor?null:params.get('cursor');
  const browse=params.get('view')==='browse'||!!query||!!cursor||!!category||!!genre||sort==='author';
- const [input,setInput]=useState(query),[refresh,setRefresh]=useState(0),[result,setResult]=useState<PageState>();
+ const series=query.startsWith('series:')?query.slice(7):'';
+ const [input,setInput]=useState(series?'':query),[refresh,setRefresh]=useState(0),[result,setResult]=useState<PageState>();
  const focusAfterPage=useRef(false);
  const catalogRevision=useCatalogRevision(profileId,'audiobooks');
  // Older APIs have neither verified personalization nor full-catalog facets.
@@ -64,7 +69,7 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
  const key=JSON.stringify([profileId,query,cursor,refresh,supported,supported?browse:null,sort,category,genre,supported&&!browse?personalize:null]);
  const current=result?.key===key?result:undefined;
  const history: (string|null)[]=Array.isArray(location.state?.audiobookCursors)?location.state.audiobookCursors:[];
- useEffect(()=>{setInput(query);},[query]);
+ useEffect(()=>{setInput(series?'':query);},[query,series]);
  useEffect(()=>{
   if(!profileId)return;
   const controller=new AbortController(),request=new URLSearchParams({limit:'24'});
@@ -86,7 +91,7 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
   }else if(supported){
    request.set('sort',sort); if(category)request.set('category',category);if(genre)request.set('genre',genre);
    void audiobookRequest<ShelfBrowse>('/api/audiobooks/bookshelf/v1/browse?'+request,options)
-    .then(value=>{if(!controller.signal.aborted){setSavedFacets({q:query,value:value.facets});setResult({key,status:'ready',items:value.items,next:value.nextCursor,indexing:false,total:value.total,facets:value.facets});}}).catch(fail);
+    .then(value=>{if(!controller.signal.aborted){setSavedFacets({q:query,value:value.facets});setResult({key,status:'ready',items:value.items,next:value.nextCursor,indexing:false,total:value.total,series:value.series,facets:value.facets});}}).catch(fail);
   }else{
    void audiobookRequest<{items:BookSummary[];nextCursor:string|null;catalogState?:unknown}>('/api/audiobooks?'+request,options)
     .then(value=>{if(!controller.signal.aborted)setResult({key,status:'ready',items:value.items,next:value.nextCursor,indexing:value.catalogState==='indexing'});}).catch(fail);
@@ -103,23 +108,26 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
  const noBooks=current?.status==='ready'&&!current.home&&!current.items.length;
  const home=current?.home,facets=current?.facets??(savedFacets?.q===query?savedFacets.value:undefined);
  const scanning=noBooks&&!query&&!cursor&&!!current?.indexing;
- const summary=!current?'Finding your books...':noBooks?(query?`No audiobooks match “${query}”. Try a different title or author.`:supported&&(category||genre)?'No audiobooks match these filters.':scanning?'An audiobook scan is in progress. Refresh the library to check again.':cursor?'No audiobooks on this page. Try the previous page.':'The audiobook library is empty. An administrator can scan it to add books.'):'';
+ const summary=!current?'Finding your books...':noBooks?(query?`No audiobooks match “${series||query}”. Try a different title or author.`:supported&&(category||genre)?'No audiobooks match these filters.':scanning?'An audiobook scan is in progress. Refresh the library to check again.':cursor?'No audiobooks on this page. Try the previous page.':'The audiobook library is empty. An administrator can scan it to add books.'):'';
  const shown=current?.status==='ready'?(browse?current.items:current.items.slice(0,6)):[];
  return <section className="audiobook-library audiobook-bookshelf">
   <header className="audiobook-hero bookshelf-hero">
-   <p className="eyebrow">THE LISTENING LIBRARY</p><h1>Audiobooks</h1>
-   <p>Find your next story, or pick up where you left off.</p>
-  </header>
+   <h1>Audiobooks</h1>
   <nav className="bookshelf-nav" aria-label="Audiobooks sections">
    <Link to="/audiobooks" aria-current={browse?undefined:'page'}>Home</Link>
    <Link to={browseUrl} aria-current={browse?'page':undefined}>Browse all</Link>
    {import.meta.env.MODE !== 'guest' && <Link className="bookshelf-downloads" to={downloadShelf}>Downloads</Link>}
   </nav>
+  </header>
   <form className="audiobook-search" onSubmit={event=>{event.preventDefault();openBrowse(input.trim(),null);}}>
-   <label>Search audiobooks<input ref={inputRef} type="search" value={input} maxLength={200} onChange={event=>setInput(event.target.value)} placeholder="Title or author" /></label><button type="submit">Search</button>
+   <label><span>Search audiobooks</span><input ref={inputRef} type="search" value={input} maxLength={200} onChange={event=>setInput(event.target.value)} placeholder="Title, author, series or narrator" /></label><button type="submit">Search</button>
   </form>
   {supported&&browse&&<div className="bookshelf-filters">
-   <label>Sort by<select value={sort} onChange={event=>openBrowse(query,null,[],{sort:event.target.value==='author'?'author':'title',category,genre})}><option value="title">Title</option><option value="author">Author</option></select></label>
+   {!!current?.series?.length&&<label className="series-filter">Series<select aria-label="Series" value={series} onChange={event=>openBrowse(event.target.value?'series:'+event.target.value:'',null,[],{sort:'title',category:'',genre:''})}>
+    <option value="">All series</option>
+    {current.series.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}
+   </select></label>}
+   <label>Sort by<select value={sort} onChange={event=>openBrowse(query,null,[],{sort:event.target.value==='author'?'author':'title',category,genre})}><option value="title">{series?'Book number':'Title'}</option><option value="author">Author</option></select></label>
    <label>Category<select value={category} onChange={event=>openBrowse(query,null,[],{sort,category:event.target.value===''?'':event.target.value==='fiction'?'fiction':'nonfiction',genre})}><option value="">All categories</option><option value="fiction">Fiction{facets?` (${facets.categories.fiction})`:''}</option><option value="nonfiction">Nonfiction{facets?` (${facets.categories.nonfiction})`:''}</option></select></label>
    <label>Genre<select value={genre} onChange={event=>openBrowse(query,null,[],{sort,category,genre:event.target.value})}><option value="">All genres</option>{genre&&!facets?.genres.some(entry=>entry.key===genre)&&<option value={genre}>{genre}</option>}{facets?.genres.map(entry=><option key={entry.key} value={entry.key}>{entry.label} ({entry.count})</option>)}</select></label>
    {(category||genre||sort!=='title'||query)&&<button type="button" onClick={()=>{setInput('');openBrowse('',null,[],{sort:'title',category:'',genre:''});}}>Clear filters</button>}
@@ -129,6 +137,10 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
    {home.resume.length>0&&<section className="bookshelf-shelf" aria-label="Continue listening">
     <h2>Continue listening</h2><p>Open a book to pick up at your saved place. It won’t start playing until you press Play.</p>
     <BookRow items={home.resume} lead/>
+   </section>}
+   {!!home.recent?.length && <section className="bookshelf-shelf" aria-label="Recently added">
+    <h2>Recently added</h2>
+    <BookRow items={home.recent}/>
    </section>}
    <section className="bookshelf-shelf" aria-label={home.suggestions.personalized?'For you':'Explore the library'}>
     <div className="bookshelf-section-heading"><h2>{home.suggestions.personalized?'For you':'Explore the library'}</h2><Link to={browseUrl}>See all audiobooks</Link></div>
@@ -142,7 +154,7 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
    </section>)}
   </>}
   {!home&&  <div className="audiobook-section-heading bookshelf-section-heading">
-   <div><p className="eyebrow">{browse?'CATALOG':'SHARED SHELF'}</p><h2 ref={heading} tabIndex={-1}>{query?'Search results':browse?'Browse audiobooks':'Explore the library'}</h2></div>
+   <div><p className="eyebrow">{series?'SERIES':browse?'CATALOG':'SHARED SHELF'}</p><h2 ref={heading} tabIndex={-1}>{series || (query?'Search results':browse?'Browse audiobooks':'Explore the library')}</h2></div>
    {!browse&&<Link to={browseUrl}>See all audiobooks</Link>}
   </div>}
   <p role="status" aria-atomic="true">{summary}</p>
@@ -150,8 +162,8 @@ function Bookshelf({profileId,version}:{profileId?:string;version?:1}){
   {scanning&&<button type="button" onClick={()=>setRefresh(value=>value+1)}>Refresh library</button>}
   {current?.status==='error'&&<p role="alert">{current.error} <button type="button" onClick={()=>setRefresh(value=>value+1)}>Retry library</button>{cursor&&current.statusCode===400&&<button type="button" onClick={()=>openBrowse(query,null)}>Start from first page</button>}</p>}
   {noBooks&&query&&<button type="button" onClick={()=>{setInput('');openBrowse('',null);inputRef.current?.focus();}}>Clear search</button>}
-  <BookRow items={shown}/>
-  {browse&&<nav className="audiobook-pages" aria-label="Audiobook pages">
+  <BookRow items={shown} inSeries={!!series}/>
+  {browse&&(cursor||current?.next)&&<nav className="audiobook-pages" aria-label="Audiobook pages">
      <button type="button" disabled={!current||!cursor} onClick={()=>{focusAfterPage.current=true;openBrowse(query,history.at(-1)??null,history.slice(0,-1));}}>Previous page</button>
      <button type="button" disabled={!current?.next} onClick={()=>{if(current?.next){focusAfterPage.current=true;openBrowse(query,current.next,[...history,cursor]);}}}>Next page</button>
   </nav>}

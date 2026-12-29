@@ -1,3 +1,4 @@
+import {BookCover} from '../audiobooks/BookCover';
 import { SongConsole, SongTransport, StationFeedbackControls } from './PlaybackControls';
 import './playback-layout.css';
 import { useRef, useState, useEffect } from 'react';
@@ -52,7 +53,7 @@ export function NowPlayingBar() {
   const bookPageOpen = !!book && location.pathname === `/audiobooks/${encodeURIComponent(book.id)}`;
   if(book&&!verified)return <section ref={bar} className="now-playing" aria-label="Now playing controls"><p>Checking access. Progress saving is paused.</p>{book.playing&&<button onClick={book.toggle}>Pause audiobook</button>}</section>;
   if (book) return <section ref={bar} className="now-playing" aria-label="Now playing controls">
-    <Artwork title={book.title} src={`/api/audiobooks/${encodeURIComponent(book.id)}/artwork`} />
+    <BookCover book={book} placement="player"/>
     <div className="playing-title"><strong>{book.title}</strong><span>{book.chapter}</span></div>
     <div className="player-transport"><button disabled={!book.ready} onClick={() => book.skip(-15)}>Back 15 seconds</button><button className="primary-play" disabled={!book.ready} onClick={book.toggle}>{book.playing?'Pause audiobook':'Play audiobook'}</button><button disabled={!book.ready} onClick={() => book.skip(15)}>Forward 15 seconds</button></div>
     <div className={bookPageOpen?"desktop-seek":"desktop-seek audiobook-quick-seek"}><label>Chapter position<input aria-label="Audiobook chapter position" aria-valuetext={book.duration===null?clock(book.position):clock(book.position)+" of "+clock(book.duration)} disabled={!book.ready||book.duration===null||book.duration<=0} type="range" min="0" max={Math.max(book.duration??book.position,1)} step="0.1" value={Math.min(book.position,Math.max(book.duration??book.position,1))} onChange={event=>book.seek(Number(event.target.value))} /></label><span>{clock(book.position)} / {book.duration===null?'--:--':clock(book.duration)}</span></div>
@@ -63,9 +64,12 @@ export function NowPlayingBar() {
     {warnings}
   </section>;
   if (!player.track) return <>{warnings}{player.error && <p role="alert">{player.error}</p>}</>;
+  const hosted = import.meta.env.MODE === 'guest';
   const details = <>
     {player.source?.kind === 'station' ? <Link to={`/music/stations/${player.source.sessionId}`} onClick={close}>Open station player</Link> : null}
-    <h3>Queue</h3>{verified && (player.source?.kind === 'station' && player.session?.queuePage ? <StationHistory key={player.session.id} session={player.session} label="Playback queue" onSelect={player.selectQueue} playerBusy={player.busy} /> : <QueueList key={JSON.stringify(player.source)} label="Playback queue" items={player.queue} currentIndex={player.index} onSelect={player.selectQueue} busy={player.busy} />)}
+    <h3>Queue</h3>
+    {hosted && verified && player.source?.kind !== 'station' && player.queue.length > 1 &&
+      <p className="queue-position">Track {player.index + 1} of {player.queue.length}</p>}{verified && (player.source?.kind === 'station' && player.session?.queuePage ? <StationHistory key={player.session.id} session={player.session} label="Playback queue" onSelect={player.selectQueue} playerBusy={player.busy} /> : <QueueList key={JSON.stringify(player.source)} label="Playback queue" items={player.queue} currentIndex={player.index} onSelect={player.selectQueue} busy={player.busy} />)}
   </>;
   return <section ref={bar} className="now-playing" aria-label="Now playing controls">
     {verified && owner && song && <AudioVisualizer key={owner} target={expanded ? expandedSlot??queueSurface : queueSurface} audio={player.musicAudioElement} mediaItemId={song.mediaItemId} sourceKey={JSON.stringify([owner,player.source,song.mediaItemId,song.position])} playing={player.playing} ready={player.ready} />}
@@ -80,6 +84,7 @@ export function NowPlayingBar() {
       <SongTransport canPrevious={player.canPrevious} canNext={player.canNext} busy={player.busy} ready={player.ready} playing={player.playing} onPrevious={()=>player.previous()} onToggle={player.toggle} onNext={player.skipTrack}/>
       {expanded && verified && <SongConsoleSliders time={player.time} duration={player.duration} volume={player.volume} ready={player.ready} onSeek={player.seek} onVolume={player.setVolume}/>}
       {expanded && verified && player.source?.kind === 'station' && <StationFeedbackControls vote={player.session?.currentVote} busy={player.busy} onVote={player.feedback} />}
-    </SongConsole>{expanded && verified && <>{player.error && <p role="alert">{player.error} <button onClick={player.retry}>Retry playback</button></p>}{player.message && <p role="status">{player.message}</p>}<AddToPlaylistDialog key={player.memberAccess?.session?.profileId} track={player.track} /><SongDetails track={player.track} mood={player.source?.kind === 'station'} compact />{details}</>}</dialog>
+    </SongConsole>{expanded && verified && <>{player.error && <p role="alert">{player.error} <button onClick={player.retry}>Retry playback</button></p>}{player.message && <p role="status">{player.message}</p>}<AddToPlaylistDialog key={player.memberAccess?.session?.profileId} track={player.track} />{hosted ? <details className="station-facts"><summary>Song details</summary><SongDetails track={player.track} mood={player.source?.kind === 'station'} compact /></details> :
+      <SongDetails track={player.track} mood={player.source?.kind === 'station'} compact />}{details}</>}</dialog>
   </section>;
 }

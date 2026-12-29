@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {profileMusicRequest,type StationSeed} from './music-api';
-export function FavoriteStation({profileId,seed}:{profileId:string;seed:StationSeed}){
+export function FavoriteStation({profileId,seed,suggestedName}:{profileId:string;seed:StationSeed;suggestedName?:string}){
  const lifetime=useRef<AbortController|null>(null),pending=useRef(false),trigger=useRef<HTMLButtonElement>(null),dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null);
  const [name,label]=useState(''),[busy,setBusy]=useState(false),[error,fail]=useState(false),[saved,setSaved]=useState('');
  useLayoutEffect(()=>{const controller=new AbortController();lifetime.current=controller;return()=>{controller.abort();lifetime.current=null;};},[]);
@@ -15,7 +15,7 @@ export function FavoriteStation({profileId,seed}:{profileId:string;seed:StationS
   }catch{if(!owner.signal.aborted)fail(true);}
   finally{if(!owner.signal.aborted){pending.current=false;setBusy(false);}}
  }
- return <div><button ref={trigger} type="button" onClick={()=>{fail(false);dialog.current?.showModal();input.current?.focus();}}>Favorite station</button>
+ return <div><button ref={trigger} type="button" onClick={()=>{fail(false);if(!name && suggestedName)label(suggestedName.slice(0,80));dialog.current?.showModal();input.current?.focus();}}>Favorite station</button>
   {saved&&<p role="status">{saved} <Link to="/music?view=stations">View saved stations</Link></p>}
   <dialog ref={dialog} aria-label="Favorite station" onCancel={event=>{event.preventDefault();if(!pending.current)close();}}><h2>Favorite station</h2>
    <p>Save the station source so you can start it again. This does not save the current queue as a playlist.</p>

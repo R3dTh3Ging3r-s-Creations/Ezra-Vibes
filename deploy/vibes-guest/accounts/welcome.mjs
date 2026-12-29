@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { lookup } from 'node:dns';
 import { request as httpsRequest } from 'node:https';
-import { invalid, verifyPassword } from './password.mjs';
+import { invalid } from './password.mjs';
 
 const unavailable = () => invalid('Welcome email could not be confirmed. Retry this send.', 503);
 
@@ -35,15 +35,15 @@ export function resendWelcome({ env = process.env, request, secret = readFile } 
   const post = request || (env.VIBES_RESEND_TLS_RELAY
     ? (url, options) => postThroughRelay(url, options, env.VIBES_RESEND_TLS_RELAY)
     : fetch);
-  return async ({ username, password, email, origin, operationId }) => {
+  return async ({ username, email, origin, operationId }) => {
     if (!env.VIBES_MAIL_FROM) throw invalid('Welcome email is unavailable.', 503);
     const link = new URL('/login', origin).href;
     const text = [
       'Welcome to Vibes!',
       'Your listener account is ready. Sign in to play stations, save playlists, and pick up your audiobooks where you left off.',
       'Sign in at ' + link,
-      'Username: ' + username + '\nPassword: ' + password,
-      'You can change your password anytime from Account. Keep this message private.',
+      'Username: ' + username,
+      'Ask the server owner for your starting password separately. You can change it in Account.',
       'Enjoy listening,\nThe Vibes team',
     ].join('\n\n');
     try {
@@ -69,21 +69,15 @@ export function resendWelcome({ env = process.env, request, secret = readFile } 
 }
 
 export async function sendAccountWelcome({ pool, send, origin, session, context, actor, target, data }) {
-  const { password, revision, operationId } = data;
+  const { revision, operationId } = data;
   if (!Number.isInteger(revision) || revision < 1 || revision > 2147483647 ||
       !/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(operationId))
     throw invalid('Invalid welcome email request.');
-  const { rows: [account] } = await pool.query(
-    `SELECT a.verifier FROM vibes_auth.accounts a JOIN public.profiles p ON p.id=a.profile_id
-      WHERE a.profile_id=$1 AND a.revision=$2 AND a.enabled AND a.email IS NOT NULL AND p.role='member'`,
-    [target, revision],
-  );
-  if (!account) throw invalid('Review the account and email address before sending.', 409);
-  if (!(await verifyPassword(password, account.verifier))) throw invalid('Enter this listener’s current password.');
+  // prepare_welcome checks the owner, recent verification, target and revision.
   const { rows: [recipient] } = await pool.query('SELECT * FROM vibes_auth.prepare_welcome($1,$2,$3,$4,$5)',
     [context, session, target, revision, operationId]);
   if (!recipient.sent) {
-    await send({ username: recipient.username, email: recipient.email, password: password.normalize('NFC'), origin, operationId });
+    await send({ username: recipient.username, email: recipient.email, origin, operationId });
     await pool.query('SELECT vibes_auth.finish_welcome($1,$2)', [actor, operationId]);
   }
   return { sent: true };

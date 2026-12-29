@@ -18,7 +18,7 @@ const launchStatus=document.querySelector<HTMLElement>('#offline-launch-status')
 const help=document.querySelector<HTMLElement>('#offline-book-help')!;
 function showVerified(verified:boolean){
  heading.textContent=verified?'Offline audiobook':'Offline access is locked';
- document.title='Ezra Audio · '+heading.textContent;
+ document.title='Ezra Vibes · '+heading.textContent;
  intro.hidden=launchStatus.hidden=help.hidden=verify.hidden=verified;
 }
 type Stored=NonNullable<Awaited<ReturnType<typeof coldGrantStorage.readSelectedBook>>>;
@@ -49,7 +49,7 @@ async function online(){
   if(!current())return;
   if(outcome.status==='denied'||outcome.status==='unexpected-response'||outcome.status==='verified'&&outcome.session.profileId.toLowerCase()!==snapshot.binding.profileId){
    await forget(snapshot,current);
-   if(current())state.textContent='Offline setup was cleared. Reopen Ezra Audio through Members to set it up again.';
+   if(current())state.textContent='Offline setup was cleared. Reopen Ezra Vibes through Members to set it up again.';
    return;
   }
   if(outcome.status!=='verified')return;
@@ -64,7 +64,7 @@ async function online(){
  finally{
   clearTimeout(timer);
   if(epoch===generation&&state.textContent==='Online again. Checking Members and this offline device.')
-   state.textContent='Offline access is locked. Reopen Ezra Audio through Members if setup is needed.';
+   state.textContent='Offline access is locked. Reopen Ezra Vibes through Members if setup is needed.';
  }
 }
 

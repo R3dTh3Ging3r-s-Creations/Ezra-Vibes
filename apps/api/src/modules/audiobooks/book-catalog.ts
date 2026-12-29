@@ -22,6 +22,24 @@ const identity=(rootId:string,groupKey:string)=>`${rootId}\0${groupKey}`;
 const partParent=(path:string)=>{const parent=groupFolder(path),last=parent.split('/').pop()??'',grandparent=folder(parent);return grandparent&&/^(?:part|pt)[\s._-]*\d+$/i.test(last)?grandparent:'';};
 const untaggedContainer=(source:BookSource)=>/\.m4b$/i.test(source.relativePath)&&!clean(source.metadata?.workId)&&!clean(source.metadata?.album);
 
+/** Conservative grouping boundaries. Sources sharing any token must be
+ * considered together, including ambiguous part/disc and shared-content cases. */
+export function bookGroupingTokens(source:BookSource):string[]{
+ const parent=groupFolder(source.relativePath);
+ const tokens=['media:'+source.mediaItemId];
+ const work=clean(source.metadata.workId);
+ if(work)tokens.push('work:'+work);
+ if(parent&&!untaggedContainer(source))tokens.push('folder:'+parent);
+ const part=partParent(source.relativePath);
+ if(part)tokens.push('folder:'+part);
+ if(untaggedContainer(source)){
+  const stem=(source.relativePath.split('/').pop()??'').replace(/\.m4b$/i,'');
+  const numbered=/^(.*?)(?:[\s._-]+(?:part|pt|disc|disk|cd)[\s._-]*|[\s._-]+)(\d+)$/i.exec(stem)??/^(\d+)$/.exec(stem);
+  if(numbered)tokens.push('series:'+JSON.stringify([folder(source.relativePath),numbered.length===2?'':key(numbered[1]!.trim())]));
+ }
+ return tokens;
+}
+
 /** Null means untrusted/incomplete markers: caller must queue review, never
  * synthesize a chapter that skips an introduction or guesses a time base. */
 export function segmentsForBookSource(source:BookSource):BookSegment[]|null {

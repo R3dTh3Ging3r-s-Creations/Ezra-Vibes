@@ -23,7 +23,18 @@ const encodeCursor=(o:ShelfOptions,p:Position)=>Buffer.from(JSON.stringify({vers
 // Catalog tags, never filename/title guesses. Union current-byte, present,
 // configured source snapshots; conflicting explicit categories stay unknown.
 // All catalog candidates retain an unclassified record when no tag is usable.
-const verifiedCatalog=`
+// Resolve hosted corrections inside the existing snapshot, before searching,
+// ordering, calculating facets or advancing a cursor.
+type ShelfEdit={id:string; title:string; author:string|null; series:string|null; position:string|null; narrator:string|null; edition:string|null};
+const reviewed=(bind:string)=>`reviewed AS MATERIALIZED (
+ SELECT b.id,coalesce(r.title,b.effective_title) AS effective_title,
+   CASE WHEN r.id IS NULL THEN b.effective_author ELSE r.author END AS effective_author,
+   r.series,r.part,r.narrator,r.edition,b.effective_title AS original_title
+ FROM audiobooks b LEFT JOIN jsonb_to_recordset(${bind}::jsonb)
+   AS r(id uuid,title text,author text,series text,part text,narrator text,edition text) ON r.id=b.id
+)`;
+const verifiedCatalog=(bind:string)=>`
+ ${reviewed(bind)},
  present_chapter_files AS MATERIALIZED (
    SELECT cs.book_id,f.id,f.content_hash,m.content_sha256,
      ${playableSourceExtensionSql('f.relative_path')} AS playable
@@ -31,11 +42,14 @@ const verifiedCatalog=`
    JOIN media_items m ON m.id=cs.media_item_id AND m.kind='audiobook' AND m.availability='ready'
    JOIN source_files f ON f.media_item_id=m.id AND f.present AND f.root_id=ANY($1::text[])
  ), candidate AS MATERIALIZED (
-   SELECT b.id,b.effective_title AS title,b.effective_author AS author,
-      left(lower(b.effective_title),128) AS title_key,
+   SELECT b.id,b.effective_title AS title,b.effective_author AS author,b.series,b.part,b.narrator,b.edition,
+      CASE WHEN starts_with($3,'series:') THEN
+        coalesce(lpad((b.part::numeric*1000)::integer::text,8,'0'),'99999999')||left(lower(b.effective_title),120)
+        ELSE left(lower(b.effective_title),128) END AS title_key,
       CASE WHEN $2='author' THEN coalesce(left(lower(nullif(btrim(b.effective_author),'')),128),U&'\\FFFF') ELSE '' END AS author_key
-   FROM audiobooks b
-   WHERE ($3='' OR position(lower($3) in lower(b.effective_title||' '||coalesce(b.effective_author,'')))>0)
+   FROM reviewed b
+   WHERE (CASE WHEN starts_with($3,'series:') THEN lower(b.series)=lower(substr($3,8))
+     ELSE $3='' OR position(lower($3) in lower(concat_ws(' ',b.effective_title,b.effective_author,b.series,b.narrator,b.original_title)))>0 END)
     AND EXISTS (SELECT 1 FROM present_chapter_files f WHERE f.book_id=b.id AND f.playable)
  ), assigned_tags AS MATERIALIZED (
    SELECT DISTINCT b.id,lower(btrim(g.value#>>'{}')) AS tag
@@ -60,6 +74,7 @@ const verifiedCatalog=`
    GROUP BY tag ORDER BY count DESC,tag COLLATE "C" LIMIT 32
  )`;
 const item=(alias:string,progressAlias:string)=>`jsonb_build_object('id',${alias}.id,'title',${alias}.title,'author',${alias}.author,
+ 'series',${alias}.series,'seriesPosition',${alias}.part,'narrator',${alias}.narrator,'edition',${alias}.edition,
  'chapterCount',(SELECT count(*)::int FROM audiobook_chapters ch WHERE ch.book_id=${alias}.id),'genres',${alias}.genres,'category',${alias}.category,
  'progress',CASE WHEN ${progressAlias}.chapter_id IS NULL OR ${progressAlias}.position_ms NOT BETWEEN 0 AND 9007199254740991 OR ${progressAlias}.revision NOT BETWEEN 0 AND 9007199254740991 THEN NULL ELSE jsonb_build_object('chapterId',${progressAlias}.chapter_id,
  'positionMs',${progressAlias}.position_ms,'completed',${progressAlias}.completed,'revision',${progressAlias}.revision) END)`;
@@ -67,7 +82,11 @@ const ordered=(alias:string)=>`${alias}.author_key COLLATE "C",${alias}.title_ke
 
 export class AudiobookBookshelf {
  private pending=0;
- constructor(private readonly db:Pool,private readonly roots:readonly string[]){}
+ constructor(private readonly db:Pool,private readonly roots:readonly string[],
+   private readonly edits?:(client:PoolClient)=>Promise<ShelfEdit[]>) {}
+ private async labels(client:PoolClient) {
+   return JSON.stringify(((await this.edits?.(client))??[]).map(({position,...row})=>({...row,part:position})));
+ }
  private async read<T>(run:(c:PoolClient)=>Promise<T>){
   // Protect the existing app pool from many simultaneous full-catalog requests.
   if(this.pending>=2)throw Error('Bookshelf is busy');
@@ -84,7 +103,7 @@ export class AudiobookBookshelf {
  async browse(owner:string,o:ShelfOptions){
   const after=decodeCursor(o);
   return this.read(async client=>{
-   const result=(await client.query(`WITH ${verifiedCatalog},
+   const result=(await client.query(`WITH ${verifiedCatalog('$11')},
     filtered AS MATERIALIZED (
       SELECT c.* FROM catalog c WHERE ($4::text IS NULL OR c.category=$4)
        AND ($5::text IS NULL OR EXISTS(SELECT 1 FROM assigned_tags t WHERE t.id=c.id AND t.tag=$5))
@@ -94,6 +113,8 @@ export class AudiobookBookshelf {
        ORDER BY ${ordered('c')} LIMIT $9
     )
     SELECT (SELECT count(*)::int FROM filtered) AS total,
+     (SELECT jsonb_agg(jsonb_build_object('name',s.series,'count',s.n) ORDER BY lower(s.series)) FROM
+       (SELECT series,count(*) AS n FROM reviewed WHERE series IS NOT NULL GROUP BY series) s) AS series,
      jsonb_build_object('categories',jsonb_build_object(
        'fiction',(SELECT count(*)::int FROM catalog WHERE category='fiction'),
        'nonfiction',(SELECT count(*)::int FROM catalog WHERE category='nonfiction')),
@@ -101,26 +122,27 @@ export class AudiobookBookshelf {
      COALESCE((SELECT jsonb_agg(jsonb_build_object('item',${item('c','p')},'key',
        jsonb_build_object('author',c.author_key,'title',c.title_key,'id',c.id)) ORDER BY ${ordered('c')})
        FROM page c LEFT JOIN audiobook_progress p ON p.profile_id=$10 AND p.book_id=c.id),'[]'::jsonb) AS rows
-    `,[this.roots,o.sort,o.q,o.category,o.genre,after?.author??null,after?.title??null,after?.id??null,o.limit+1,owner])).rows[0];
+    `,[this.roots,o.sort,o.q,o.category,o.genre,after?.author??null,after?.title??null,after?.id??null,o.limit+1,owner,await this.labels(client)])).rows[0];
    const rows=result.rows as {item:unknown;key:Position}[],shown=rows.slice(0,o.limit);
-   return {items:shown.map(row=>row.item),nextCursor:rows.length>o.limit?encodeCursor(o,shown.at(-1)!.key):null,total:result.total,facets:result.facets};
+   return {...(this.edits?{series:result.series??[]}:{}),items:shown.map(row=>row.item),nextCursor:rows.length>o.limit?encodeCursor(o,shown.at(-1)!.key):null,total:result.total,facets:result.facets};
   });
  }
  async home(owner:string,personalize:boolean){
   return this.read(async client=>{
    // Opt-out runs no history query. Resume is explicit saved state, separate from telemetry.
+   const labels=await this.labels(client);
    let authors:string[]=[],heard:string[]=[];
    if(personalize){
     const history=await client.query<{author:string;id:string}>(`
-     WITH recent AS MATERIALIZED (
+     WITH ${reviewed('$2')}, recent AS MATERIALIZED (
       SELECT e.book_id FROM listening_events e JOIN listening_settings s ON s.owner_profile_id=e.owner_profile_id AND s.enabled AND e.generation=s.generation
       WHERE e.owner_profile_id=$1 AND e.kind='audiobook' AND e.created_at>CURRENT_TIMESTAMP-interval '90 days'
       ORDER BY e.created_at DESC,e.book_id LIMIT 200)
-     SELECT DISTINCT b.id,lower(btrim(b.effective_author)) AS author FROM recent r JOIN audiobooks b ON b.id=r.book_id ORDER BY author,b.id`,[owner]);
+     SELECT DISTINCT b.id,lower(btrim(b.effective_author)) AS author FROM recent r JOIN reviewed b ON b.id=r.book_id ORDER BY author,b.id`,[owner,labels]);
     authors=[...new Set(history.rows.map(row=>row.author).filter(Boolean))].slice(0,32);
     heard=history.rows.map(row=>row.id);
    }
-   const result=(await client.query(`WITH ${verifiedCatalog},
+   const result=(await client.query(`WITH ${verifiedCatalog('$7')},
     recent_progress AS MATERIALIZED (
       SELECT p.* FROM audiobook_progress p JOIN catalog c ON c.id=p.book_id
       WHERE p.profile_id=$4 AND NOT completed ORDER BY updated_at DESC,book_id LIMIT 6
@@ -142,7 +164,7 @@ export class AudiobookBookshelf {
           (SELECT c.* FROM assigned_tags tag JOIN catalog c ON c.id=tag.id WHERE tag.tag=gf.key ORDER BY ${ordered('c')} LIMIT 6)t
           LEFT JOIN audiobook_progress p ON p.book_id=t.id AND p.profile_id=$4),'[]'::jsonb) AS items
         FROM genre_facets gf ORDER BY count DESC,key COLLATE "C" LIMIT 8)g),'[]'::jsonb) AS genres
-    `,[this.roots,'title','',owner,authors,heard])).rows[0];
+    `,[this.roots,'title','',owner,authors,heard,labels])).rows[0];
    return {resume:result.resume,suggestions:{personalized:result.personalized,items:result.suggestions},genres:result.genres};
   });
  }

@@ -28,7 +28,7 @@ export function AudiobookAssignment({review,localUser,onRefresh,onComplete,onAcc
   setSearchError('');setBooks(null);setBookId('');
   try{const query=new URLSearchParams({limit:'20'});if(search.trim())query.set('q',search.trim());const response=await adminFetch((localUser?'/api/admin/audiobooks/destinations?':'/api/audiobooks?')+query,{credentials:'same-origin',cache:'no-store',signal:request.signal,headers:{'X-Expected-Profile-Id':profileId}});
    if(request.signal.aborted)return;if(response.status===401||response.status===403){onAccessDenied();return;}
-   if(response.status===409){const body=await response.json().catch(()=>null) as {code?:string}|null;if(request.signal.aborted)return;if(body?.code==='PROFILE_CHANGED'){onAccessDenied();return;}if(body?.code==='UPGRADE_REQUIRED'){setSearchError('Ezra Audio was updated. Refresh this page, then try again.');return;}}
+   if(response.status===409){const body=await response.json().catch(()=>null) as {code?:string}|null;if(request.signal.aborted)return;if(body?.code==='PROFILE_CHANGED'){onAccessDenied();return;}if(body?.code==='UPGRADE_REQUIRED'){setSearchError('Ezra Vibes was updated. Refresh this page, then try again.');return;}}
    if(!response.ok)throw Error();const result=await response.json() as {items:Book[];nextCursor:string|null};if(!request.signal.aborted){setBooks(result.items);setHasMore(!!result.nextCursor);}}
   catch{if(!request.signal.aborted)setSearchError('Books are temporarily unavailable. Try again.');}
  }
@@ -50,7 +50,7 @@ export function AudiobookAssignment({review,localUser,onRefresh,onComplete,onAcc
    if(response.status===409||response.status===404){
     const body=await response.json().catch(()=>null) as {code?:string}|null;
     if(request.signal.aborted)return;
-    if(body?.code==='PROFILE_CHANGED'){onAccessDenied();return;}if(body?.code==='UPGRADE_REQUIRED'){setStale(true);setError('Ezra Audio was updated. Refresh this page, then try again.');return;}
+    if(body?.code==='PROFILE_CHANGED'){onAccessDenied();return;}if(body?.code==='UPGRADE_REQUIRED'){setStale(true);setError('Ezra Vibes was updated. Refresh this page, then try again.');return;}
     setStale(true);setError(body?.code==='REVIEW_BUSY'?'A library scan is running. Wait for it to finish, then refresh details.':'This review changed or can no longer be assigned. Refresh details before trying again.');return;
    }
    if(!response.ok){setStale(true);setError('Assignment unconfirmed. Read the latest details before trying again.');return;}

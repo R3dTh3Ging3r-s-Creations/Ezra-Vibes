@@ -27,7 +27,7 @@ export function registerSavedStationRoutes(app:FastifyInstance,saved:SavedStatio
     });
     const owner=(request:FastifyRequest)=>owners.get(request)!;
     const id=(value:string)=>{if(!isUuid(value))throw new MusicError(404,'Saved station not found');return value.toLowerCase();};
-    const capable=(request:FastifyRequest,reply:FastifyReply,seed:unknown)=>{if(normalizeSeed(seed).seed.kind==='filter'&&request.headers['x-ezra-station-contract']!=='4'){reply.code(409).send({error:'Refresh Ezra Audio to use rule stations.',code:'UPGRADE_REQUIRED'});return false;}return true;};
+    const capable=(request:FastifyRequest,reply:FastifyReply,seed:unknown)=>{if(normalizeSeed(seed).seed.kind==='filter'&&request.headers['x-ezra-station-contract']!=='4'){reply.code(409).send({error:'Refresh Ezra Vibes to use rule stations.',code:'UPGRADE_REQUIRED'});return false;}return true;};
     routes.get(path,async(request,reply)=>{const items=await saved.list(owner(request));if(items.some(item=>!capable(request,reply,item.seed)))return reply;return {items};});
     routes.post(path,async(request,reply)=>{
       const {name,origin,seed}=fields(request.body,['name','origin','seed']);

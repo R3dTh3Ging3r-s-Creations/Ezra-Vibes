@@ -4,12 +4,17 @@ const compiled=declarations.map(route=>({...route,pattern:new RegExp('^'+route.p
 export const ordinaryRoutes=Object.freeze(declarations.map(Object.freeze));
 const limits=Object.freeze({path:4096,smallBody:4096,bookmarkBody:8192,bookmarkOrder:524288,playlistOrder:1048576});
 export class VibesRequestError extends Error{constructor(status,message='Request unavailable'){super(message);this.statusCode=status;}}
-export function ordinaryRoute(method,target){
+const filters = [
+ { method: 'GET', path: '/api/music/station-filters' },
+ { method: 'POST', path: '/api/music/station-filters/preview' },
+];
+export function ordinaryRoute(method,target,hostedFilters=false){
  if(typeof target!=='string'||target.length>limits.path||!target.startsWith('/')||target.startsWith('//')||/[\\\x00-\x20\x7f#]/.test(target))return null;
  const path=target.split('?')[0];if(/%(?:2f|5c|25|0[0-9a-f]|1[0-9a-f]|7f)/i.test(path))return null;
  let decoded;try{decoded=decodeURIComponent(path);}catch{return null;}
  if(decoded.split('/').some(part=>part==='.'||part==='..')||/[\\\x00-\x1f\x7f]/.test(decoded))return null;
- const wanted=method==='HEAD'?'GET':method,route=compiled.find(row=>row.method===wanted&&row.pattern.test(path));
+ const wanted=method==='HEAD'?'GET':method,route=compiled.find(row=>row.method===wanted&&row.pattern.test(path))
+  ?? (hostedFilters ? filters.find(row=>row.method===wanted&&row.path===path) : undefined);
  if(!route)return null;
  const mutation=!['GET','HEAD'].includes(method),stream=route.path==='/api/media/:id';let maxBody=limits.smallBody;
  if(route.path==='/api/music/playlists/:id/items/order')maxBody=limits.playlistOrder;
@@ -25,7 +30,7 @@ export function requestHeaders(request){
  return Number(length??0);
 }
 export function admitProtocol(request,target){
- const route=ordinaryRoute(request.method,request.url);if(!route)throw new VibesRequestError(404);
+ const route=ordinaryRoute(request.method,request.url,target.hostedFilters===true);if(!route)throw new VibesRequestError(404);
  const length=requestHeaders(request);if(!route.mutation&&length!==0)throw new VibesRequestError(400);
  if(route.mutation){
   if(request.headers.origin!==target.origin||request.headers['sec-fetch-site']!=='same-origin')throw new VibesRequestError(403);
@@ -35,6 +40,7 @@ export function admitProtocol(request,target){
  const prefer=request.headers.prefer;if(prefer!==undefined&&(prefer!=='return=minimal'||route.path!=='/api/music/stations/:id/save'||request.method!=='POST'))throw new VibesRequestError(400);
  const expected=request.headers['x-expected-profile-id'];
  if(expected!==undefined&&(typeof expected!=='string'||!/^[a-f0-9-]{36}$/i.test(expected)))throw new VibesRequestError(400);
- const contract=request.headers['x-ezra-station-contract'];if(contract!==undefined&&!['2','3'].includes(contract))throw new VibesRequestError(400);
+ const contract=request.headers['x-ezra-station-contract'];if(contract!==undefined&&!['2','3'].includes(contract)&&
+   !(target.hostedFilters===true&&contract==='4'&&/^\/api\/music\/(?:station-filters|stations|saved-stations)(?:\/|$)/.test(route.path)))throw new VibesRequestError(400);
  return {...route,length};
 }

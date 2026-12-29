@@ -33,15 +33,15 @@ export function registerStationRoutes(app: FastifyInstance, stations?: StationSe
     const supportsExhausted = (request: FastifyRequest) => request.headers['x-ezra-station-contract'] === '2' || supportsBounded(request);
     const compatibleSession = <T extends { current: unknown } | null>(request: FastifyRequest, session: T): T => {
       if(session&&'seed' in session&&session.seed&&typeof session.seed==='object'&&'kind' in session.seed&&session.seed.kind==='filter'&&request.headers['x-ezra-station-contract']!=='4')throw new StationUpgradeRequiredError();
-      if (session && !session.current && !supportsExhausted(request)) throw new MusicError(409, 'Ezra Audio was updated. Refresh this page, then try again.');
+      if (session && !session.current && !supportsExhausted(request)) throw new MusicError(409, 'Ezra Vibes was updated. Refresh this page, then try again.');
       return session;
     };
     routes.post('/api/music/stations', async (request, reply) => {
       const expected=request.headers['x-expected-profile-id'];
-      if(typeof expected!=='string')return reply.code(409).send({error:'Ezra Audio was updated. Refresh this page, then try again.',code:'UPGRADE_REQUIRED'});
+      if(typeof expected!=='string')return reply.code(409).send({error:'Ezra Vibes was updated. Refresh this page, then try again.',code:'UPGRADE_REQUIRED'});
       if(expected.toLowerCase()!==owner(request).toLowerCase())return reply.code(409).send({error:'Members session changed. Refresh this page.',code:'PROFILE_CHANGED'});
       const { seed } = normalizeSeed(fields(request.body, ['seed']).seed);
-      if(seed.kind==='filter'&&request.headers['x-ezra-station-contract']!=='4')return reply.code(409).send({error:'Refresh Ezra Audio to use rule stations.',code:'UPGRADE_REQUIRED'});
+      if(seed.kind==='filter'&&request.headers['x-ezra-station-contract']!=='4')return reply.code(409).send({error:'Refresh Ezra Vibes to use rule stations.',code:'UPGRADE_REQUIRED'});
       return reply.code(201).send(await stations!.start(owner(request), seed, supportsExhausted(request), supportsBounded(request)));
     });
     routes.get('/api/music/stations/current', async (request, reply) => reply.send(compatibleSession(request, await stations!.current(owner(request), supportsBounded(request)))));
@@ -66,7 +66,7 @@ export function registerStationRoutes(app: FastifyInstance, stations?: StationSe
     routes.post<Params>('/api/music/stations/:id/feedback', async request => {
       const body = request.body;
       if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 2 && 'trackId' in body && 'vote' in body) {
-        throw new MusicError(409, 'Ezra Audio was updated. Refresh this page, then try again.');
+        throw new MusicError(409, 'Ezra Vibes was updated. Refresh this page, then try again.');
       }
       const { trackId, vote, expectedPosition } = fields(request.body, ['trackId', 'vote', 'expectedPosition']);
       if (!isUuid(trackId) || (vote !== 'up' && vote !== 'down') || typeof expectedPosition !== 'number' || !Number.isSafeInteger(expectedPosition) || expectedPosition < 0) throw new MusicError(400, 'Expected track ID, station position and thumbs vote');
@@ -89,7 +89,7 @@ export function registerStationRoutes(app: FastifyInstance, stations?: StationSe
     });
     routes.post<Params>('/api/music/stations/:id/position', async request => {
       const body=request.body;
-      if(body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&'position' in body)throw new MusicError(409,'Ezra Audio was updated. Refresh this page, then try again.');
+      if(body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&'position' in body)throw new MusicError(409,'Ezra Vibes was updated. Refresh this page, then try again.');
       const { position,expectedPosition } = fields(body, ['position','expectedPosition']);
       if (typeof position !== 'number' || !Number.isSafeInteger(position) || position < 0 || position>2147483647 || typeof expectedPosition!=='number' || !Number.isSafeInteger(expectedPosition) || expectedPosition<0 || expectedPosition>2147483647) throw new MusicError(400, 'Expected station queue positions');
       return stations!.setPosition(owner(request), id(request.params.id), position, expectedPosition,supportsBounded(request));

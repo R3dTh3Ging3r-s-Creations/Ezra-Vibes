@@ -5,7 +5,7 @@ import { PlaylistEditor } from './PlaylistEditor';
 import { usePlayback } from './PlaybackProvider';
 
 export function PlaylistPage() {
-  const { playPlaylist,memberAccess } = usePlayback();
+  const { playPlaylist,playStation,memberAccess } = usePlayback();
   const profileId=memberAccess?.session?.profileId??'';
   const { id } = useParams(), navigate = useNavigate();
   const [playlist, setPlaylist] = useState<Playlist | null>(null), [error, setError] = useState('');
@@ -32,7 +32,8 @@ export function PlaylistPage() {
     setStarting(true); setError('');
     try {
       const session = await musicRequest<StationSession>('/api/music/stations', { method: 'POST',headers:{'X-Expected-Profile-Id':profileId},signal:controller.signal, body: JSON.stringify({ seed: { kind: 'playlist', playlistId: playlist.id } }) },valid);
-      if (valid()) navigate(`/music/stations/${session.id}`);
+      if (valid() && import.meta.env.MODE==='guest') playStation(profileId,session);
+      else if (valid()) navigate(`/music/stations/${session.id}`);
     } catch (cause) { if (valid()) setError((cause as Error).message); } finally { if (valid())setStarting(false);if(startingRequest.current===controller)startingRequest.current=null; }
   }
   return <section>

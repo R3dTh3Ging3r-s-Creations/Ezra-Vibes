@@ -9,7 +9,7 @@ export function TrackRow({ track, onAdd, onPlay, onEdit, versions, versionLabel 
   return <li className={versions ? 'catalog-track catalog-track-with-versions' : 'catalog-track'} data-track-row data-catalog-page-item={track.id} tabIndex={-1}>
     <Artwork key={track.artworkReference?.startsWith('managed-local:')?track.artworkReference:undefined} title={track.title} artist={track.artist} src={track.artworkReference ? `/api/media/${encodeURIComponent(track.id)}/artwork` : undefined} className="catalog-art" />
     <div className="catalog-track-info"><strong>{track.title}</strong><div>
-      {track.artistId ? <Link to={`?artistId=${encodeURIComponent(track.artistId)}`}>{track.artist || 'Unknown artist'}</Link> : 'Unknown artist'} · {' '}
+      {track.artistId ? <Link to={`?artistId=${encodeURIComponent(track.artistId)}`}>{track.artist || 'Unknown artist'}</Link> : track.artist || 'Unknown artist'} · {' '}
       {track.albumId ? <Link to={`?albumId=${encodeURIComponent(track.albumId)}`}>{track.album || 'Unknown album'}</Link> : 'Unknown album'}
     </div>{versionLabel && <span className="catalog-version-label">Version {versionLabel.number}{versionLabel.duration && ' · ' + versionLabel.duration}</span>}</div>
     {!versionLabel && <span className="catalog-duration">{duration != null ? `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}` : '—'}</span>}

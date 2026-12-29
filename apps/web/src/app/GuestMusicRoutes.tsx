@@ -22,7 +22,7 @@ export function GuestMusicRoutes() {
     <Route path="/music" element={<LibraryPage onPlayTrack={playTrack} />} />
     <Route path="/music/history" element={<ListeningHistoryPage />} />
     <Route path="/music/playlists/:id" element={<PlaylistPage />} />
-    <Route path="/music/stations" element={<StationPage />} />
+    <Route path="/music/stations" element={<Navigate replace to="/music?view=stations" />} />
     <Route path="/music/stations/:id" element={<StationPage />} />
     <Route path="/audiobooks" element={<AudiobookLibrary />} />
     <Route path="/audiobooks/:id" element={null} />

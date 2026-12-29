@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, lazy, Suspense } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { RetainedBookPlayer } from './RetainedBookPlayer';
 import { GuestMusicRoutes } from './GuestMusicRoutes';
 import { AppRoutes } from './AppRoutes';
@@ -22,6 +22,12 @@ function AppShell({user}:{user?:Principal}) {
   const navigation = useRef<HTMLElement>(null);
   const [searchActivation, setSearchActivation] = useState(0);
   const musicView = new URLSearchParams(location.search).get('view');
+  const navigationType = useNavigationType();
+  const selection = new URLSearchParams(location.search);
+  const detail = selection.get('albumId') ?? selection.get('artistId');
+  useEffect(() => {
+    if (guest && navigationType === 'PUSH' && !location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, musicView, detail, navigationType]);
   const searchCurrent = location.pathname === '/music' && musicView === 'songs';
   const libraryCurrent = (location.pathname === '/music' && musicView === 'playlists') || (guest && location.pathname.startsWith('/music/playlists/'));
   const stationCurrent = location.pathname.startsWith('/music/stations') || (guest && location.pathname === '/music' && musicView === 'stations');
@@ -53,13 +59,13 @@ function AppShell({user}:{user?:Principal}) {
   }
   return <div className={guest ? "app-shell guest-shell" : "app-shell"}>
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <header className="app-rail"><Link to="/music" className="brand" aria-label="Ezra Vibes home"><Icon name="wave" /><span>Ezra Vibes</span></Link>
+    <header className="app-rail"><Link to="/music" className="brand" aria-label="Ezra Vibes home"><Icon name="wave" /><span>Vibes</span></Link>
       <nav ref={navigation} aria-label="Main navigation">
         <Link className={homeCurrent ? 'active' : ''} aria-current={homeCurrent ? 'page' : undefined} to="/music"><Icon name={guest ? 'wave' : 'home'} />{guest ? 'Music' : 'Home'}</Link>
         {guest && <NavLink to="/audiobooks"><Icon name="book" />Audiobooks</NavLink>}
         <Link className={searchCurrent ? 'active' : ''} aria-current={searchCurrent ? 'page' : undefined} onClick={() => setSearchActivation(value => value + 1)} to="/music?view=songs#music-search"><Icon name="search" />Search</Link>
         <Link className={libraryCurrent ? 'active' : ''} aria-current={libraryCurrent ? 'page' : undefined} to="/music?view=playlists"><Icon name="library" />{guest ? 'Playlists' : 'Your library'}</Link>
-        <Link className={stationCurrent ? 'active' : ''} aria-current={stationCurrent ? 'page' : undefined} to="/music/stations"><Icon name="station" />Stations</Link>
+        <Link className={stationCurrent ? 'active' : ''} aria-current={stationCurrent ? 'page' : undefined} to={guest ? "/music?view=stations" : "/music/stations"}><Icon name="station" />Stations</Link>
       </nav>
       {!guest && <nav className="media-navigation" aria-label="Media sections"><Link to="/music">Music</Link><NavLink aria-label="Podcasts" to="/podcasts">Podcasts</NavLink><NavLink aria-label="Audiobooks" to="/audiobooks">Audiobooks</NavLink>{memberUploadsEnabled && memberAccess?.path === location.pathname && memberAccess.session && <NavLink to="/uploads">Upload</NavLink>}{memberAccess?.path === location.pathname && memberAccess.session?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}</nav>}
       <label className="appearance-control">{guest && <Icon name="appearance" />}<span>Appearance</span><select aria-label="Appearance" value={appearance} onChange={event => setAppearance(event.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>

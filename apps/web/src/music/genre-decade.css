@@ -1,0 +1,57 @@
+.library-mix fieldset { min-width:0; margin:0; padding:0; border:0 }
+.library-mix legend { padding:0; margin-bottom:.7rem; font-size:1.05rem; font-weight:600 }
+.library-mix label { display:grid; min-width:0; gap:.35rem; font-weight:600 }
+.library-mix :is(input,select) {
+  display:block; min-width:0; width:100%; max-width:100%; min-height:46px; padding:.55rem .75rem;
+  font:inherit; font-weight:400; color:var(--ink); background:var(--surface); border:1px solid var(--edge); border-radius:10px;
+}
+.mix-fields { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:.75rem }
+.mix-shortcuts { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.9rem }
+.library-mix .mix-shortcuts button,.mix-preview form button { background:transparent; color:var(--ink); border:1px solid var(--edge) }
+.library-mix .mix-shortcuts button { font-size:.92rem; border-radius:2rem; padding:.45rem .9rem }
+.library-mix .mix-shortcuts button:hover,.mix-preview form button:hover { background:var(--rail) }
+.library-mix .mix-shortcuts button[aria-pressed=true] { background:var(--accent); color:var(--on-accent); border-color:var(--accent) }
+.library-mix .mix-help { display:flex; align-items:center; gap:.6rem; justify-content:space-between }
+.library-mix .mix-help .mix-clear { flex:none; padding:.25rem; background:none; font-size:.9rem; color:var(--accent); border:0; text-decoration:underline; text-underline-offset:.2em }
+.library-mix fieldset p { font-size:.9rem; color:var(--muted); margin:.6rem 0 1rem }
+.mix-preview {
+  display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(1rem,4vw,4rem);
+  padding:clamp(1rem,2vw,1.65rem); background:var(--surface); border-radius:16px;
+}
+.mix-preview h3 { font-size:clamp(1.75rem,3vw,2.4rem) }
+.mix-preview p { margin:.35rem 0 1rem }
+.mix-preview h4 { margin:0 0 .45rem }
+.mix-play { display:inline-flex; gap:.55rem; justify-content:center; align-items:center; padding-inline:1.4rem }
+.mix-play .icon { fill:currentColor; width:1.1rem; height:1.1rem }
+.mix-preview form { display:flex; gap:.6rem; flex-wrap:wrap; align-items:end; margin-top:1.1rem; padding-top:1.1rem; border-top:1px solid var(--edge) }
+.mix-preview form label { flex:1 1 9rem; font-size:.94rem }
+.mix-preview form button { min-height:46px }
+.mix-preview ul { list-style:none; padding:0; margin:0 }
+.mix-preview li { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.5rem 0; line-height:1.35 }
+.mix-preview li+li { border-top:1px solid var(--edge) }
+.mix-preview li small { display:block }
+.mix-preview li :is(small,span) { color:var(--muted); font-size:.9rem }
+@media(max-width:960px){
+  .mix-preview { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:550px){
+  .station-hub .station-builder [role=group] { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .station-hub .station-builder [role=group] button { padding-inline:.1rem; font-size:.88rem }
+  .mix-fields { gap:.5rem }
+  .library-mix :is(input,select) { padding-inline:.45rem; font-size:1rem }
+  .library-mix .mix-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem }
+  .library-mix .mix-shortcuts button { padding-inline:.62rem; font-size:.85rem }
+  .mix-play { width:100% }
+  .mix-preview form button { flex:auto }
+}
+.station-hub .mix-preview .mix-play { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:650 }
+.station-hub .mix-preview .mix-play:hover { filter:brightness(1.1) }
+.station-decade { margin:.8rem 0; padding:.65rem .85rem; border-radius:12px; background:var(--surface) }
+.station-decade>div,.station-decade label,.station-decade>div>div { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap }
+.station-decade>div { justify-content:space-between }
+.station-decade strong { min-width:0; overflow-wrap:anywhere }
+.station-decade label,.station-decade p { font-size:.92rem; margin:0; color:var(--muted) }
+.station-decade select,.station-decade button { padding:.5rem .65rem; font-size:.95rem; min-height:44px; border-radius:9px }
+.station-decade select,.station-decade>div>div button:first-child { color:var(--ink); background:transparent; border:1px solid var(--edge) }
+.station-decade select { background:var(--surface) }
+.station-decade>div+div { margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--edge) }

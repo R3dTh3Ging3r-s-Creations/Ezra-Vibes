@@ -40,7 +40,7 @@ export function MemberDiscoveryRequests({profile}:{profile:string}){
  }
  return <section className="discovery-requests" aria-label="Private content requests">
   <h2>Request something to find</h2>
-  <p>Only you and Ezra Audio administrators can see your requests. Requests do not add content, grant access or contact a provider.</p>
+  <p>Only you and Ezra Vibes administrators can see your requests. Requests do not add content, grant access or contact a provider.</p>
   <button aria-expanded={open} aria-controls={panel} onClick={()=>{
    if(open){setOpen(false);return;}
    if(items)setOpen(true);else void load();

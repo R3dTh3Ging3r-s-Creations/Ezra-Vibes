@@ -20,3 +20,6 @@
 **/dist
 **/.env*
 **/*.tsbuildinfo
+**/__pycache__
+**/*.test.mjs
+**/test_*.py

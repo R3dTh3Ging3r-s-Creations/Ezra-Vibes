@@ -1,0 +1,50 @@
+# Explicit opt-in. Only the lookup and genre workers have network access.
+x-worker: &worker
+  build: ./deploy/vibes-guest/audio-match
+  user: "10001:10001"
+  restart: unless-stopped
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    runtime: {condition: service_healthy}
+  pids_limit: 48
+  mem_limit: 256m
+  cpus: 0.75
+
+services:
+  runtime:
+    environment:
+      VIBES_LOOKUP: "true"
+  fingerprint:
+    <<: *worker
+    command: [fingerprinter.py]
+    network_mode: none
+    volumes:
+      - reviews:/queue
+      - type: bind
+        source: ${MUSIC_DIR:?Run ./configure first}
+        target: /media/music
+        read_only: true
+        bind: {create_host_path: false}
+  lookup:
+    <<: *worker
+    command: [worker.py]
+    volumes:
+      - reviews:/queue
+      - type: bind
+        source: ./.vibes/acoustid-app
+        target: /run/acoustid-app
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./.vibes/acoustid-user
+        target: /run/acoustid-user
+        read_only: true
+        bind: {create_host_path: false}
+  genres:
+    <<: *worker
+    command: [genres.py]
+    volumes:
+      - reviews:/queue

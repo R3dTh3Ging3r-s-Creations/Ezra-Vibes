@@ -2,7 +2,7 @@ import {retryTransport} from '../api/retry-transport';
 import {localAccounts,fenceAccountWrite} from '../app/local-account-api';
 import {captureMemberRequestGeneration} from '../api/auth/request-generation';
 export interface BookProgress {chapterId:string;positionMs:number;completed:boolean;revision?:number}
-export interface BookSummary {id:string;title:string;author:string|null;chapterCount:number;progress:BookProgress|null}
+export interface BookSummary {series?:string|null;seriesPosition?:string|null;narrator?:string|null;edition?:string|null;id:string;title:string;author:string|null;chapterCount:number;progress:BookProgress|null}
 export interface BookChapter {id:string;title:string;mediaItemId:string|null;mimeType:string|null;available:boolean;startMs:number;endMs:number|null}
 export interface VerifiedBookCredits {author?:string;narrator?:string;publisher?:string;series?:string;seriesPosition?:string}
 export interface BookDetail extends BookSummary {chapters:BookChapter[];bookCredits?:VerifiedBookCredits;bookCreditsEditing?:true;bookMatching?:true;bookmarkCreateContract?:'profile-create-id-v1'}

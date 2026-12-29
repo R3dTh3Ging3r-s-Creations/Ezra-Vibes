@@ -1,0 +1,52 @@
+.book-jacket {
+  position:relative; display:block; width:100%; aspect-ratio:1; overflow:hidden; isolation:isolate;
+  border-radius:inherit; background:#122027; container-type:inline-size;
+}
+.book-jacket > img, .player-jacket .book-jacket > img {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block;
+}
+.book-jacket[data-image=loading] img { opacity:0 }
+.jacket-print {
+  --cloth:#17383c; --foil:#f4cf8d; --ridge:#34756d;
+  position:absolute; inset:0; display:flex; flex-direction:column; box-sizing:border-box;
+  align-items:center; text-align:center; padding:10% 9% 0 13%; overflow:hidden;
+  color:#fff6dc; background:linear-gradient(130deg,#ffffff10,transparent 75%),var(--cloth);
+}
+.jacket-tone-1 { --cloth:#382542; --foil:#ffbe94; --ridge:#a75557 }
+.jacket-tone-2 { --cloth:#122c50; --foil:#f8d380; --ridge:#37639a }
+.jacket-tone-3 { --cloth:#5c2829; --foil:#ffc881; --ridge:#be6549 }
+.jacket-tone-4 { --cloth:#243a2f; --foil:#e3d794; --ridge:#6b8659 }
+.jacket-tone-5 { --cloth:#252338; --foil:#ebbcbe; --ridge:#725483 }
+.jacket-print::before, .jacket-print::after { content:''; position:absolute; z-index:1; pointer-events:none }
+.jacket-print::before { inset:0; background:linear-gradient(to right,#0005,transparent 3%,#0004 5%,#fff2 6%,transparent 7%) }
+.jacket-print::after { inset:5% 5% 5% 9%; border:1px solid var(--foil); opacity:.6 }
+.jacket-type, .jacket-author { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; text-wrap:balance; flex:none }
+.jacket-type { font:600 10cqi/1.04 Georgia,serif; letter-spacing:-.025em; -webkit-line-clamp:3 }
+.jacket-medium { font-size:8.2cqi; -webkit-line-clamp:4 }
+.jacket-small { font-size:6.6cqi; -webkit-line-clamp:5 }
+.jacket-author { color:var(--foil); font:600 4.8cqi/1.25 system-ui,sans-serif; -webkit-line-clamp:2; margin-top:5%; letter-spacing:.05em }
+.jacket-landscape {
+  position:absolute; inset:auto 0 0; height:37%;
+  background:radial-gradient(circle at 51% 52%,var(--foil) 0 24%,transparent 24.6%);
+}
+.jacket-landscape::before,.jacket-landscape::after { content:''; position:absolute; inset:0; background:var(--ridge); clip-path:polygon(0 55%,15% 35%,27% 51%,38% 43%,60% 67%,79% 21%,100% 50%,100% 100%,0 100%) }
+.jacket-landscape::after { background:var(--cloth); transform:scaleX(-1) translateY(21%); opacity:.8 }
+.audiobook-detail-cover .jacket-enlarge {
+  display:block; position:relative; width:100%; border:0; border-radius:.45rem;
+  background:transparent; padding:0; cursor:zoom-in; box-shadow:0 .3rem .7rem #0002;
+}
+.jacket-enlarge:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.jacket-enlarge > svg { position:absolute; bottom:.25rem; right:.25rem; width:1.1rem; padding:.28rem; background:#081b23cc; border-radius:50%; color:white }
+.jacket-dialog {
+  box-sizing:border-box; width:min(94vw,42rem,82dvh); max-height:95dvh; border:1px solid var(--edge);
+  border-radius:.75rem; padding:.75rem; color:var(--ink); background:var(--surface); overflow:auto;
+}
+.jacket-dialog::backdrop { background:#051318d9 }
+.jacket-dialog form { display:flex; align-items:center; gap:1rem; justify-content:space-between; margin-bottom:.65rem }
+.jacket-dialog strong { font:600 1.1rem/1.25 Georgia,serif; overflow-wrap:anywhere }
+.jacket-dialog button { min-height:44px }
+.jacket-dialog .book-jacket { border-radius:.35rem }
+
+/* A tall jacket can use the full phone width when opened. */
+.jacket-dialog .book-jacket[data-image=ready] { aspect-ratio:auto }
+.jacket-dialog .book-jacket[data-image=ready] img { position:static; height:auto; max-height:min(72dvh,600px) }

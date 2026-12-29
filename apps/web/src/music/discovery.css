@@ -1,0 +1,48 @@
+.music-discovery { container:discovery / inline-size; margin-block:1.4rem 1.8rem; color:var(--ink); }
+.music-discovery ul { padding:0; margin:0; display:grid; list-style:none; gap:1rem; }
+.music-discovery h3 { font-family:Georgia,serif; font-weight:500; font-size:clamp(1.5rem,3cqi,1.95rem); margin:0; line-height:1.2; }
+.music-discovery li { min-width:0; }
+.music-discovery button { cursor:pointer; }
+.music-discovery li button { text-align:left; display:flex; width:100%; align-items:center; padding:0; border:none; gap:.7rem; }
+.music-discovery li button>span { min-width:0; }
+.music-discovery li button>span :is(strong,small) { display:block; line-height:1.4; }
+.music-discovery li button>.icon { margin-left:auto; flex-shrink:0; }
+.ezra-picks h3 { margin-bottom:.8rem; }
+.ezra-picks ul { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ezra-picks li { background:var(--surface); border-radius:.75rem; overflow:hidden; }
+.ezra-picks li button { position:relative; border-radius:0; overflow:hidden; isolation:isolate; align-items:flex-end; min-height:8.25rem; padding:2.7rem .9rem .8rem; color:#fffbef; background:#143d46; }
+.ezra-picks li:nth-child(2) button { background:#122d3e; }
+.ezra-picks li:nth-child(3) button { background:#173b52; }
+.ezra-picks li:nth-child(4) button { background:#26392e; }
+.ezra-picks li button .record-print { position:absolute; z-index:-2; width:9.5rem; height:9.5rem; right:-1rem; top:-1.7rem; transform:rotate(-9deg); transition:transform .2s ease; }
+.ezra-picks li button:after { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,#061d26f7 0%,#061d26c9 36%,transparent 85%); }
+.ezra-picks button:focus-visible,.ezra-picks a:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
+.ezra-picks li button strong { font-size:1.04rem; text-wrap:balance; }
+.ezra-picks li button small { font-size:.87rem; opacity:.9; }
+.ezra-picks li a { display:flex; align-items:center; min-height:44px; padding:0 .9rem; color:var(--accent); font-weight:650; font-size:.83rem; text-decoration:none; }
+.ezra-picks li a:hover { text-decoration:underline; }
+.discovery-personalize { margin:1.1rem 0 .35rem; display:flex; gap:.6rem; align-items:center; min-height:44px; cursor:pointer; }
+.discovery-personalize input[type=checkbox] { width:1.15rem; height:1.15rem; min-height:0; margin:0; flex-shrink:0; accent-color:var(--accent); }
+.discovery-songs { margin:.6rem 0 1.5rem; }
+.discovery-songs header { display:flex; gap:.6rem; align-items:center; justify-content:space-between; margin-bottom:.7rem; }
+.discovery-songs header button { display:flex; gap:.45rem; align-items:center; background:transparent; color:var(--ink); border:1px solid var(--edge); font-weight:600; flex-shrink:0; }
+.discovery-songs ul { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.discovery-songs li button { border-radius:.55rem; background:var(--surface); color:var(--ink); padding:.55rem .8rem .55rem .55rem; }
+.discovery-songs li button:hover,.discovery-songs header button:hover { background:var(--rail); }
+.discovery-songs .artwork { flex:0 0 3.35rem; width:3.35rem; height:3.35rem; }
+.discovery-songs li :is(strong,small) { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.discovery-songs small { color:var(--muted); margin-top:.15rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .ezra-picks li button:hover .record-print { transform:rotate(0deg) scale(1.06); }
+}
+@container discovery (max-width:56rem) {
+  .ezra-picks ul,.discovery-songs ul { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container discovery (max-width:36rem) {
+  .discovery-songs ul { grid-template-columns:minmax(0,1fr); gap:.45rem; }
+  .ezra-picks ul { gap:.55rem; }
+  .ezra-picks li a { padding:.3rem .55rem; font-size:.78rem; }
+  .ezra-picks li button { padding:2.25rem .55rem .65rem; gap:.2rem; min-height:8.5rem; }
+  .ezra-picks li button strong { font-size:.97rem; }
+  .ezra-picks li button .icon { position:absolute; top:.5rem; left:.55rem; color:white; background:#061d26cb; border-radius:50%; padding:.3rem; width:1.7rem; height:1.7rem; }
+}

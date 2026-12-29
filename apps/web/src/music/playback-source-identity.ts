@@ -1,3 +1,4 @@
+import { libraryStationName } from './library-station';
 import { useEffect, useRef, useState } from 'react';
 import type { PlaybackSource } from './PlaybackProvider';
 import { profileMusicRequest, type StationSession } from './music-api';
@@ -32,7 +33,8 @@ export function playbackSourcePlan(source: PlaybackSource | null, session: Stati
   const seed = session.seed;
   if(seed.kind==='filter'){
     const key=JSON.stringify([profileId,'station',session.id,'filter',seed.version,[...seed.filter.decades].sort((a,b)=>a-b),[...seed.filter.genres].sort(),seed.preset??null]);
-    return {key,fallback:{title:'Your rule station',to:stations}};
+    const title=seed.preset?.id==='library-tags' ? libraryStationName(seed.filter) : 'Your rule station';
+    return {key,fallback:{title,to:stations}};
   }
   const id = seed.kind === 'artist' ? seed.artistId : seed.kind === 'playlist' ? seed.playlistId : seed.moodKey;
   const key = JSON.stringify([profileId, 'station', session.id, seed.kind, id]);

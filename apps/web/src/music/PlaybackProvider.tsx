@@ -16,7 +16,7 @@ const sessionRecoveryEnabled=import.meta.env.VITE_SESSION_RECOVERY==='true';
 
 export type PlaybackSource = { kind: 'station'; sessionId: string } | { kind: 'playlist'; playlistId: string } | { kind: 'track'; trackId: string };
 export interface AudiobookPlayback {
-  id: string; title: string; chapterId: string; chapter: string; playing: boolean; ready: boolean; position: number; duration: number | null; playbackRate: number;
+  id: string; title: string; author?: string | null; chapterId: string; chapter: string; playing: boolean; ready: boolean; position: number; duration: number | null; playbackRate: number;
   saveError: string | null; error: string; message: string; toggle: () => void; stop: () => void; skip: (seconds: number) => void; seek: (seconds: number) => void;
 }
 interface PlaybackState { source: PlaybackSource | null; session: StationSession | null; queue: QueueItem[]; index: number }
@@ -33,6 +33,8 @@ interface PlaybackContext extends PlaybackState {
   updateTrackTitle: (profileId:string,mediaItemId:string,title:string)=>void;
   selectQueue: (item:QueueItem)=>void;
   playTrack: (track: TrackSummary) => void; playPlaylist: (playlist: Playlist, index?: number) => void;
+  playStation: (profileId: string, session: StationSession) => void;
+  playQueue: (tracks: TrackSummary[], startId?: string) => void;
   openStation: (id: string) => Promise<void>; recoverStation: (expectedStationId?: string) => Promise<StationSession | null>;
   next: () => void; skipTrack: () => void; previous: (position?: number) => void; feedback: (vote: 'up' | 'down') => void;
   save: (name: string) => Promise<boolean>; toggle: () => void; stop: () => void; seek: (time: number) => void; setVolume: (volume: number) => void; retry: () => void;
@@ -56,6 +58,7 @@ export function PlaybackProvider({ children, localSession }: { children: ReactNo
   const [playing, setPlaying] = useState(false), [ready, setReady] = useState(false), [time, setTime] = useState(0), [volume, setVolume] = useState(1), [revision, setRevision] = useState(0);
   const [mediaUrl, setMediaUrl] = useState('');
   const mediaUrlRef=useRef(mediaUrl);mediaUrlRef.current=mediaUrl;
+  const pendingStation = useRef<{profileId: string; session: StationSession} | null>(null);
   const audio = useRef<HTMLAudioElement>(null), identity = useRef<string | null>(null), generation = useRef(0), operation = useRef(0), shouldPlay = useRef(false);
   const representation=useRef<{url:string;mimeType:string;format:AudioRepresentation;owner:string;controller:AbortController;recovering:boolean}|null>(null);
   const verifiedMemberGeneration=useRef<number|null>(null);
@@ -66,6 +69,7 @@ export function PlaybackProvider({ children, localSession }: { children: ReactNo
   const setWorking = useCallback((working: boolean) => { busyRef.current = working; setBusy(working); }, []);
   const update = useCallback((value: PlaybackState) => { stateRef.current = value; setState(value); }, []);
   const clear = useCallback(() => {
+    pendingStation.current = null;
     ++generation.current; ++operation.current; shouldPlay.current = false; pendingEnd.current = null;
     listening.current?.setContext(null,null,'');
     const element = audio.current; element?.pause(); element?.removeAttribute('src'); element?.load();
@@ -206,10 +210,20 @@ export function PlaybackProvider({ children, localSession }: { children: ReactNo
     return () => { window.removeEventListener('podcast-playback-claim', claim); document.removeEventListener('play', arbitrate, true); };
   }, []);
   const replace = useCallback((value: PlaybackState, autoplay = true) => {
+    pendingStation.current = null;
     ++generation.current; ++operation.current; shouldPlay.current = autoplay; pendingEnd.current = null; setWorking(false); setError(''); setMessage(''); update(value); setRevision(value => value + 1);
   }, [update, setWorking]);
   const openStation = useCallback(async (id: string) => {
     if(!identity.current)return;
+    const pending = pendingStation.current;
+    pendingStation.current = null;
+    // Wait for the destination route's identity check before probing audio.
+    // Only a fresh create can request playback. Deep links stay paused.
+    if (pending?.profileId === identity.current && pending.session.id === id) {
+      const { session } = pending;
+      replace({ source: { kind: 'station', sessionId: id }, session, queue: session.queue, index: session.currentPosition }, !!session.current);
+      return;
+    }
     if (stateRef.current.source?.kind === 'station' && stateRef.current.session?.id === id) return;
     const version = ++operation.current; const owner = identity.current; setWorking(true); setError('');
     try {
@@ -418,6 +432,23 @@ export function PlaybackProvider({ children, localSession }: { children: ReactNo
   const value: PlaybackContext = { ...state, musicAudioElement:audio, track, playing, ready, time, duration, volume, error, message, busy,
     canNext: state.source?.kind === 'station' || state.index < state.queue.length - 1, canPrevious: state.index > 0,
     memberAccess, retainedAudiobookOwner:sessionRecoveryEnabled?suspendedOwner.current:null, audiobook, activeMedium, setAudiobook, audiobookFailures, refreshMembers: verifyMembers, updateTrackTitle, selectQueue, openStation, recoverStation, save, toggle: () => void toggle(), stop, next: () => move(1), skipTrack: () => move(1,true), previous: position => { if (state.source?.kind === 'station' && position !== undefined) void stationAction('position', position); else move(-1); }, feedback: vote => void stationAction('feedback', vote),
+    playStation: (profileId, session) => {
+      if (!profileId || identity.current !== profileId || !session.id) return;
+      pendingStation.current = { profileId, session };
+      // Switching decades replaces the old, now inactive station URL.
+      navigate('/music/stations/' + encodeURIComponent(session.id), {
+        replace: pathname.current.startsWith('/music/stations/'),
+      });
+    },
+    playQueue: (tracks, startId) => {
+      if (!renderedOwner || renderedOwner !== identity.current) return;
+      const queue = tracks.filter(track => track.availability === 'ready').map((track, position) => ({
+        position, mediaItemId: track.id, title: track.title, artist: track.artist, album: track.album, duration: track.durationSeconds,
+      }));
+      const index = startId ? queue.findIndex(item => item.mediaItemId === startId) : 0;
+      if (!queue[index]) return;
+      replace({ source: { kind: 'track', trackId: queue[index].mediaItemId }, session: null, index, queue });
+    },
     playTrack: item => {if(identity.current)replace({ source: { kind: 'track', trackId: item.id }, session: null, index: 0, queue: [{ position: 0, mediaItemId: item.id, title: item.title, artist: item.artist, album: item.album, duration: item.durationSeconds }] });},
     playPlaylist: (playlist, selected = 0) => {
       if(!identity.current)return;
