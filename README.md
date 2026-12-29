@@ -2,7 +2,7 @@
 
 Turn two folders on your server into a music collection and an audiobook shelf. Start a station from the records you own, save a playlist for the drive home, or pick up a book on another device at the exact chapter and time you left it.
 
-**[Install v0.9.0](docs/self-host.md#quick-start)** · [Upgrade from v0.1.2](docs/self-host.md#upgrade-from-v012) · [Release notes](docs/releases/v0.9.0.md) · [Back up and restore](docs/self-host.md#backup-and-restore)
+**[Install v0.9.0](docs/self-host.md#quick-start)** · [Upgrade from v0.1.2](docs/self-host.md#upgrade-from-v012) · [Release notes](docs/releases/v0.9.0.md) · [Back up and restore](docs/self-host.md#backup-and-restore) · [Roadmap](ROADMAP.md)
 
 ![The Vibes album browser with twelve albums and locally drawn sleeves](docs/images/albums.png)
 
@@ -33,6 +33,8 @@ All screenshots show the running app with generated audio and fictional catalog 
 
 ## Roadmap
 
-Family uploads, MCP administration and DJ controls, and customizable themes are future work. Version 0.9.0 offers System, Light and Dark appearance settings.
+See the [full roadmap](ROADMAP.md) for the planned releases through 1.0 and beyond. Next up are family uploads with owner review, followed by guided Windows and Linux setup and clients for Windows, iPhone and Android.
+
+Optional Ezra Vibes Connect, an encrypted relay, customizable themes, MCP administration, a DJ station and offline listening are future work. Version 0.9.0 offers System, Light and Dark appearance settings.
 
 [What we tested and the limits](docs/qualification.md) · [MIT license](LICENSE) · [Third-party notices](THIRD-PARTY.md)
